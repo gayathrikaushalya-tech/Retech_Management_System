@@ -1,0 +1,201 @@
+package com.retech.DAO;
+
+import com.retech.Model.Invoice;
+import com.retech.Util.DBConnection;
+
+import java.sql.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class InvoiceDAO {
+
+    private final RepairPartAllocationDAO allocationDAO =
+            new RepairPartAllocationDAO();
+
+    // 1. Generate an invoice for a repair
+    public boolean generateInvoice(int repairId) throws SQLException {
+
+        String repairSQL =
+                "SELECT service_charge FROM repairs WHERE repair_id=?";
+
+        String checkSQL =
+                "SELECT invoice_id FROM invoices WHERE repair_id=?";
+
+        String insertSQL =
+                "INSERT INTO invoices " +
+                        "(invoice_code, repair_id, parts_total, service_charge, " +
+                        "grand_total, invoice_date) " +
+                        "VALUES (?, ?, ?, ?, ?, ?)";
+
+        try (Connection connection = DBConnection.getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+                BigDecimal serviceCharge;
+
+                // Check whether repair exists and get service charge
+                try (PreparedStatement statement =
+                             connection.prepareStatement(repairSQL)) {
+
+                    statement.setInt(1, repairId);
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (!resultSet.next()) {
+                            throw new SQLException("Repair not found.");
+                        }
+
+                        serviceCharge =
+                                resultSet.getBigDecimal("service_charge");
+                    }
+                }
+
+                // Prevent duplicate invoices
+                try (PreparedStatement statement =
+                             connection.prepareStatement(checkSQL)) {
+
+                    statement.setInt(1, repairId);
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (resultSet.next()) {
+                            throw new SQLException(
+                                    "An invoice already exists for this repair.");
+                        }
+                    }
+                }
+
+                // Calculate parts total
+                BigDecimal partsTotal =
+                        allocationDAO.getPartsTotal(repairId);
+
+                if (serviceCharge == null) {
+                    serviceCharge = BigDecimal.ZERO;
+                }
+
+                BigDecimal grandTotal =
+                        partsTotal.add(serviceCharge);
+
+                String invoiceCode =
+                        "INV-" + System.currentTimeMillis();
+
+                LocalDateTime invoiceDate = LocalDateTime.now();
+
+                // Save invoice
+                try (PreparedStatement statement =
+                             connection.prepareStatement(insertSQL)) {
+
+                    statement.setString(1, invoiceCode);
+                    statement.setInt(2, repairId);
+                    statement.setBigDecimal(3, partsTotal);
+                    statement.setBigDecimal(4, serviceCharge);
+                    statement.setBigDecimal(5, grandTotal);
+                    statement.setTimestamp(
+                            6, Timestamp.valueOf(invoiceDate));
+
+                    statement.executeUpdate();
+                }
+
+                connection.commit();
+                return true;
+
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        }
+    }
+
+    // 2. Get invoice by ID
+    public Invoice getInvoiceById(int invoiceId) throws SQLException {
+
+        String sql =
+                "SELECT * FROM invoices WHERE invoice_id=?";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, invoiceId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return mapInvoice(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // 3. Get invoice by repair ID
+    public Invoice getInvoiceByRepairId(int repairId) throws SQLException {
+
+        String sql =
+                "SELECT * FROM invoices WHERE repair_id=?";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, repairId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return mapInvoice(resultSet);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // 4. Get all invoices
+    public List<Invoice> getAllInvoices() throws SQLException {
+
+        List<Invoice> invoices = new ArrayList<>();
+
+        String sql =
+                "SELECT * FROM invoices ORDER BY invoice_id DESC";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                invoices.add(mapInvoice(resultSet));
+            }
+        }
+
+        return invoices;
+    }
+
+    // 5. Convert database record into Invoice object
+    private Invoice mapInvoice(ResultSet resultSet) throws SQLException {
+
+        Invoice invoice = new Invoice();
+
+        invoice.setInvoiceId(resultSet.getInt("invoice_id"));
+        invoice.setInvoiceCode(resultSet.getString("invoice_code"));
+        invoice.setRepairId(resultSet.getInt("repair_id"));
+
+        invoice.setPartsTotal(resultSet.getBigDecimal("parts_total"));
+        invoice.setServiceCharge(
+                resultSet.getBigDecimal("service_charge"));
+        invoice.setGrandTotal(resultSet.getBigDecimal("grand_total"));
+
+        Timestamp timestamp = resultSet.getTimestamp("invoice_date");
+
+        if (timestamp != null) {
+            invoice.setInvoiceDate(timestamp.toLocalDateTime());
+        }
+
+        return invoice;
+    }
+}
