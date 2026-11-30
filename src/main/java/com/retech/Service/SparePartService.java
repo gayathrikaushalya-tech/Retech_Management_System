@@ -1,0 +1,122 @@
+package com.retech.Service;
+
+import com.retech.DAO.SparePartDAO;
+import com.retech.Model.SparePart;
+
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.List;
+
+public class SparePartService {
+
+    private final SparePartDAO sparePartDAO = new SparePartDAO();
+
+    // 1. Add a spare part
+    public boolean addSparePart(SparePart part) throws SQLException {
+
+        validateSparePart(part);
+
+        if (part.getPartCode() == null ||
+                part.getPartCode().trim().isEmpty()) {
+
+            part.setPartCode(generatePartCode());
+        }
+
+        part.setPartCode(part.getPartCode().trim());
+
+        return sparePartDAO.saveSparePart(part);
+    }
+
+    // 2. Update spare part
+    public boolean updateSparePart(SparePart part) throws SQLException {
+
+        if (part == null || part.getPartId() <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid spare part.");
+        }
+
+        validateSparePart(part);
+
+        return sparePartDAO.updateSparePart(part);
+    }
+
+    // 3. Delete spare part
+    public boolean deleteSparePart(int partId) throws SQLException {
+
+        if (partId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid spare part ID.");
+        }
+
+        return sparePartDAO.deleteSparePart(partId);
+    }
+
+    // 4. Get spare part by ID
+    public SparePart getSparePartById(int partId) throws SQLException {
+
+        if (partId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid spare part ID.");
+        }
+
+        return sparePartDAO.getSparePartById(partId);
+    }
+
+    // 5. Get all spare parts
+    public List<SparePart> getAllSpareParts() throws SQLException {
+
+        return sparePartDAO.getAllSpareParts();
+    }
+
+    // 6. Get low-stock spare parts
+    public List<SparePart> getLowStockParts() throws SQLException {
+
+        return sparePartDAO.getLowStockParts();
+    }
+
+    // 7. Validate spare part information
+    private void validateSparePart(SparePart part) {
+
+        if (part == null) {
+            throw new IllegalArgumentException(
+                    "Spare part information is required.");
+        }
+
+        if (part.getPartName() == null ||
+                part.getPartName().trim().isEmpty()) {
+
+            throw new IllegalArgumentException(
+                    "Spare part name is required.");
+        }
+
+        if (part.getCategory() == null ||
+                part.getCategory().trim().isEmpty()) {
+
+            throw new IllegalArgumentException(
+                    "Spare part category is required.");
+        }
+
+        if (part.getUnitPrice() == null ||
+                part.getUnitPrice().compareTo(BigDecimal.ZERO) < 0) {
+
+            throw new IllegalArgumentException(
+                    "Please enter a valid unit price.");
+        }
+
+        if (part.getStockQuantity() < 0) {
+            throw new IllegalArgumentException(
+                    "Stock quantity cannot be negative.");
+        }
+
+        if (part.getReorderLevel() < 0) {
+            throw new IllegalArgumentException(
+                    "Reorder level cannot be negative.");
+        }
+    }
+
+    // 8. Generate spare part code
+    private String generatePartCode() {
+
+        return "PRT-" + System.currentTimeMillis();
+    }
+}
