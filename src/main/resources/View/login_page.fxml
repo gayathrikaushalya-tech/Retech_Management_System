@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.retech.Controller.LoginController"
+           prefWidth="1000"
+           prefHeight="650"
+           style="-fx-background-color: #f0f3f8;">
+
+    <HBox maxWidth="850"
+          maxHeight="480"
+          style="-fx-background-color: white;
+                 -fx-background-radius: 18;">
+
+        <!-- Left Welcome Section -->
+
+        <VBox alignment="CENTER"
+              spacing="25"
+              prefWidth="400"
+              style="-fx-background-color: #172b4d;
+                     -fx-background-radius: 18 0 0 18;">
+
+            <padding>
+                <Insets top="40" right="35"
+                        bottom="40" left="35"/>
+            </padding>
+
+            <Label text="ReTech"
+                   style="-fx-font-size: 42px;
+                          -fx-font-weight: bold;
+                          -fx-text-fill: white;"/>
+
+            <Label text="REPAIR &amp; SERVICE CENTER"
+                   style="-fx-font-size: 15px;
+                          -fx-font-weight: bold;
+                          -fx-text-fill: #a9c7f5;"/>
+
+            <Label text="Smart Solutions for Your Devices"
+                   wrapText="true"
+                   alignment="CENTER"
+                   style="-fx-font-size: 20px;
+                          -fx-text-fill: white;"/>
+
+            <Label text="Manage customers, repairs, spare parts and payments in one place."
+                   wrapText="true"
+                   alignment="CENTER"
+                   style="-fx-font-size: 14px;
+                          -fx-text-fill: #dce6f5;"/>
+
+        </VBox>
+
+        <!-- Right Login Section -->
+
+        <VBox alignment="CENTER"
+              spacing="22"
+              prefWidth="450">
+
+            <padding>
+                <Insets top="45" right="45"
+                        bottom="45" left="45"/>
+            </padding>
+
+            <Label text="Welcome Back"
+                   style="-fx-font-size: 30px;
+                          -fx-font-weight: bold;
+                          -fx-text-fill: #172b4d;"/>
+
+            <Label text="Please login to your account"
+                   style="-fx-font-size: 14px;
+                          -fx-text-fill: #777777;"/>
+
+            <VBox spacing="8">
+                <Label text="Username"
+                       style="-fx-font-size: 14px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #344054;"/>
+
+                <TextField fx:id="usernameField"
+                           promptText="Enter your username"
+                           prefHeight="45"
+                           style="-fx-background-radius: 7;
+                                  -fx-border-radius: 7;
+                                  -fx-border-color: #d0d5dd;
+                                  -fx-font-size: 14px;"/>
+            </VBox>
+
+            <VBox spacing="8">
+                <Label text="Password"
+                       style="-fx-font-size: 14px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #344054;"/>
+
+                <PasswordField fx:id="passwordField"
+                               promptText="Enter your password"
+                               prefHeight="45"
+                               style="-fx-background-radius: 7;
+                                      -fx-border-radius: 7;
+                                      -fx-border-color: #d0d5dd;
+                                      -fx-font-size: 14px;"/>
+            </VBox>
+
+            <Button text="LOGIN"
+                    onAction="#handleLogin"
+                    defaultButton="true"
+                    maxWidth="Infinity"
+                    prefHeight="48"
+                    style="-fx-background-color: #2463a6;
+                           -fx-text-fill: white;
+                           -fx-font-size: 15px;
+                           -fx-font-weight: bold;
+                           -fx-background-radius: 7;
+                           -fx-cursor: hand;"/>
+
+            <Label text="ReTech Management System"
+                   style="-fx-font-size: 12px;
+                          -fx-text-fill: #98a2b3;"/>
+
+        </VBox>
+
+    </HBox>
+
+</StackPane>

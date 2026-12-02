@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.retech.Controller.ReportsController"
+            prefWidth="1100"
+            prefHeight="750"
+            style="-fx-background-color: #F4F6F9;">
+
+    <top>
+        <VBox spacing="8"
+              style="-fx-background-color: #142D4E;">
+
+            <padding>
+                <Insets top="20"
+                        right="25"
+                        bottom="20"
+                        left="25"/>
+            </padding>
+
+            <Label text="Reports and Analytics"
+                   style="-fx-font-size: 25px;
+                          -fx-font-weight: bold;
+                          -fx-text-fill: white;"/>
+
+            <Label text="Monitor repair activities, customers and inventory"
+                   style="-fx-font-size: 13px;
+                          -fx-text-fill: white;"/>
+
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="20">
+
+            <padding>
+                <Insets top="25"
+                        right="30"
+                        bottom="25"
+                        left="30"/>
+            </padding>
+
+            <!-- Page heading and navigation -->
+
+            <HBox alignment="CENTER_RIGHT"
+                  spacing="12">
+
+                <Label text="System Overview"
+                       style="-fx-font-size: 21px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #142D4E;"
+                       HBox.hgrow="ALWAYS"/>
+
+                <Button text="Refresh Reports"
+                        onAction="#handleRefresh"
+                        prefHeight="35"
+                        style="-fx-background-color: #2563EB;
+                               -fx-text-fill: white;
+                               -fx-font-weight: bold;
+                               -fx-background-radius: 6;"/>
+
+                <Button text="Back to Dashboard"
+                        onAction="#handleBackToDashboard"
+                        prefHeight="35"
+                        style="-fx-background-color: #142D4E;
+                               -fx-text-fill: white;
+                               -fx-font-weight: bold;
+                               -fx-background-radius: 6;"/>
+
+            </HBox>
+
+            <!-- Summary cards -->
+
+            <GridPane hgap="15"
+                      vgap="15">
+
+                <columnConstraints>
+                    <ColumnConstraints hgrow="ALWAYS"
+                                       percentWidth="25"/>
+                    <ColumnConstraints hgrow="ALWAYS"
+                                       percentWidth="25"/>
+                    <ColumnConstraints hgrow="ALWAYS"
+                                       percentWidth="25"/>
+                    <ColumnConstraints hgrow="ALWAYS"
+                                       percentWidth="25"/>
+                </columnConstraints>
+
+                <VBox spacing="10"
+                      alignment="CENTER"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 10;
+                             -fx-padding: 18;"
+                      GridPane.columnIndex="0"
+                      GridPane.rowIndex="0">
+
+                    <Label text="Total Customers"
+                           style="-fx-font-size: 14px;
+                                  -fx-text-fill: #555555;"/>
+
+                    <Label fx:id="totalCustomersLabel"
+                           text="0"
+                           style="-fx-font-size: 27px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #142D4E;"/>
+
+                </VBox>
+
+                <VBox spacing="10"
+                      alignment="CENTER"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 10;
+                             -fx-padding: 18;"
+                      GridPane.columnIndex="1"
+                      GridPane.rowIndex="0">
+
+                    <Label text="Total Repairs"
+                           style="-fx-font-size: 14px;
+                                  -fx-text-fill: #555555;"/>
+
+                    <Label fx:id="totalRepairsLabel"
+                           text="0"
+                           style="-fx-font-size: 27px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #142D4E;"/>
+
+                </VBox>
+
+                <VBox spacing="10"
+                      alignment="CENTER"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 10;
+                             -fx-padding: 18;"
+                      GridPane.columnIndex="2"
+                      GridPane.rowIndex="0">
+
+                    <Label text="Pending Repairs"
+                           style="-fx-font-size: 14px;
+                                  -fx-text-fill: #555555;"/>
+
+                    <Label fx:id="pendingRepairsLabel"
+                           text="0"
+                           style="-fx-font-size: 27px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #D97706;"/>
+
+                </VBox>
+
+                <VBox spacing="10"
+                      alignment="CENTER"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 10;
+                             -fx-padding: 18;"
+                      GridPane.columnIndex="3"
+                      GridPane.rowIndex="0">
+
+                    <Label text="Low Stock Parts"
+                           style="-fx-font-size: 14px;
+                                  -fx-text-fill: #555555;"/>
+
+                    <Label fx:id="lowStockLabel"
+                           text="0"
+                           style="-fx-font-size: 27px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #DC2626;"/>
+
+                </VBox>
+
+            </GridPane>
+
+            <!-- Charts -->
+
+            <HBox spacing="20"
+                  VBox.vgrow="ALWAYS">
+
+                <VBox spacing="12"
+                      HBox.hgrow="ALWAYS"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 10;
+                             -fx-padding: 18;">
+
+                    <Label text="Repair Status Distribution"
+                           style="-fx-font-size: 17px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #142D4E;"/>
+
+                    <PieChart fx:id="statusPieChart"
+                              title="Repairs by Status"
+                              animated="false"
+                              labelsVisible="true"
+                              legendVisible="true"
+                              VBox.vgrow="ALWAYS"/>
+
+                </VBox>
+
+                <VBox spacing="12"
+                      HBox.hgrow="ALWAYS"
+                      style="-fx-background-color: white;
+                             -fx-background-radius: 10;
+                             -fx-padding: 18;">
+
+                    <Label text="Monthly Repair Overview"
+                           style="-fx-font-size: 17px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #142D4E;"/>
+
+                    <BarChart fx:id="monthlyRepairBarChart"
+                              animated="false"
+                              legendVisible="false"
+                              categoryGap="20"
+                              barGap="8"
+                              VBox.vgrow="ALWAYS">
+
+                        <xAxis>
+                            <CategoryAxis label="Month"/>
+                        </xAxis>
+
+                        <yAxis>
+                            <NumberAxis label="Number of Repairs"
+                                        forceZeroInRange="true"
+                                        minorTickVisible="false"/>
+                        </yAxis>
+
+                    </BarChart>
+
+                </VBox>
+
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

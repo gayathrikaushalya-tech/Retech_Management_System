@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.retech.Controller.PaymentController"
+            prefWidth="1050"
+            prefHeight="680"
+            style="-fx-background-color: #f4f6f9;">
+
+    <!-- TOP SECTION -->
+    <top>
+        <VBox spacing="10">
+
+            <padding>
+                <Insets top="20" right="25" bottom="15" left="25"/>
+            </padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="15">
+
+                <Button text="← Dashboard"
+                        onAction="#handleBackToDashboard"
+                        style="-fx-background-color: #34495e;
+                               -fx-text-fill: white;
+                               -fx-font-weight: bold;
+                               -fx-background-radius: 5;
+                               -fx-padding: 9 15;"/>
+
+                <Label text="Payment Management"
+                       style="-fx-font-size: 25px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #2c3e50;"/>
+
+            </HBox>
+
+            <Label text="Process customer payments and view payment records."
+                   style="-fx-font-size: 13px;
+                          -fx-text-fill: #7f8c8d;"/>
+
+        </VBox>
+    </top>
+
+    <!-- CENTER SECTION -->
+    <center>
+        <VBox spacing="18">
+
+            <padding>
+                <Insets top="10" right="25" bottom="25" left="25"/>
+            </padding>
+
+            <!-- PAYMENT FORM -->
+            <VBox spacing="15"
+                  style="-fx-background-color: white;
+                         -fx-background-radius: 8;
+                         -fx-padding: 20;">
+
+                <Label text="Process Payment"
+                       style="-fx-font-size: 18px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #2c3e50;"/>
+
+                <HBox spacing="15" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Invoice ID"/>
+                        <TextField fx:id="invoiceIdField"
+                                   promptText="Enter Invoice ID"/>
+                    </VBox>
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Amount Paid"/>
+                        <TextField fx:id="amountPaidField"
+                                   promptText="Enter Amount"/>
+                    </VBox>
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Payment Method"/>
+                        <ComboBox fx:id="paymentMethodComboBox"
+                                  promptText="Select Method"
+                                  maxWidth="Infinity"/>
+                    </VBox>
+
+                </HBox>
+
+                <HBox spacing="10">
+
+                    <Button text="Process Payment"
+                            onAction="#handleProcessPayment"
+                            style="-fx-background-color: #27ae60;
+                                   -fx-text-fill: white;
+                                   -fx-font-weight: bold;
+                                   -fx-padding: 9 18;"/>
+
+                    <Button text="Clear"
+                            onAction="#handleClearFields"
+                            style="-fx-background-color: #7f8c8d;
+                                   -fx-text-fill: white;
+                                   -fx-padding: 9 18;"/>
+
+                    <Button text="Refresh"
+                            onAction="#handleRefresh"
+                            style="-fx-background-color: #2980b9;
+                                   -fx-text-fill: white;
+                                   -fx-padding: 9 18;"/>
+
+                </HBox>
+
+                <Label fx:id="paymentStatusLabel"
+                       text="No payment selected"
+                       style="-fx-font-size: 14px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #34495e;"/>
+
+            </VBox>
+
+            <!-- PAYMENT HISTORY -->
+            <VBox spacing="12"
+                  VBox.vgrow="ALWAYS"
+                  style="-fx-background-color: white;
+                         -fx-background-radius: 8;
+                         -fx-padding: 20;">
+
+                <Label text="Payment History"
+                       style="-fx-font-size: 18px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #2c3e50;"/>
+
+                <TableView fx:id="paymentTable"
+                           VBox.vgrow="ALWAYS"
+                           prefHeight="350">
+
+                    <columns>
+
+                        <TableColumn fx:id="paymentIdColumn"
+                                     text="Payment ID"
+                                     prefWidth="110"/>
+
+                        <TableColumn fx:id="invoiceIdColumn"
+                                     text="Invoice ID"
+                                     prefWidth="110"/>
+
+                        <TableColumn fx:id="amountPaidColumn"
+                                     text="Amount Paid"
+                                     prefWidth="150"/>
+
+                        <TableColumn fx:id="paymentMethodColumn"
+                                     text="Payment Method"
+                                     prefWidth="150"/>
+
+                        <TableColumn fx:id="changeAmountColumn"
+                                     text="Change"
+                                     prefWidth="130"/>
+
+                        <TableColumn fx:id="paymentDateColumn"
+                                     text="Payment Date"
+                                     prefWidth="200"/>
+
+                    </columns>
+
+                    <placeholder>
+                        <Label text="No payment records to display"/>
+                    </placeholder>
+
+                </TableView>
+
+            </VBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.retech.Controller.InvoiceController"
+            prefWidth="1050"
+            prefHeight="680"
+            style="-fx-background-color: #f4f6f9;">
+
+    <top>
+        <VBox spacing="10">
+            <padding>
+                <Insets top="20" right="25" bottom="15" left="25"/>
+            </padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="15">
+
+                <Button text="← Dashboard"
+                        onAction="#handleBackToDashboard"
+                        style="-fx-background-color: #34495e;
+                               -fx-text-fill: white;
+                               -fx-font-weight: bold;
+                               -fx-background-radius: 5;
+                               -fx-padding: 9 15;"/>
+
+                <Label text="Invoice Management"
+                       style="-fx-font-size: 25px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #2c3e50;"/>
+
+            </HBox>
+
+            <Label text="Generate and manage repair invoices."
+                   style="-fx-font-size: 13px;
+                          -fx-text-fill: #7f8c8d;"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="18">
+            <padding>
+                <Insets top="10" right="25" bottom="25" left="25"/>
+            </padding>
+
+            <VBox spacing="12"
+                  style="-fx-background-color: white;
+                         -fx-background-radius: 8;
+                         -fx-padding: 20;">
+
+                <Label text="Invoice Operations"
+                       style="-fx-font-size: 18px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #2c3e50;"/>
+
+                <HBox spacing="12" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5" HBox.hgrow="ALWAYS">
+                        <Label text="Repair ID"/>
+                        <TextField fx:id="repairIdField"
+                                   promptText="Enter Repair ID"/>
+                    </VBox>
+
+                    <Button text="Generate Invoice"
+                            onAction="#handleGenerateInvoice"
+                            style="-fx-background-color: #2980b9;
+                                   -fx-text-fill: white;
+                                   -fx-font-weight: bold;
+                                   -fx-padding: 9 18;"/>
+
+                    <Button text="Load by Repair ID"
+                            onAction="#handleLoadInvoiceByRepair"
+                            style="-fx-background-color: #27ae60;
+                                   -fx-text-fill: white;
+                                   -fx-font-weight: bold;
+                                   -fx-padding: 9 18;"/>
+
+                </HBox>
+
+                <HBox spacing="10">
+
+                    <Button text="Clear"
+                            onAction="#handleClear"
+                            style="-fx-background-color: #7f8c8d;
+                                   -fx-text-fill: white;
+                                   -fx-padding: 9 18;"/>
+
+                    <Button text="Refresh"
+                            onAction="#handleRefresh"
+                            style="-fx-background-color: #34495e;
+                                   -fx-text-fill: white;
+                                   -fx-padding: 9 18;"/>
+
+                </HBox>
+            </VBox>
+
+            <VBox spacing="12"
+                  VBox.vgrow="ALWAYS"
+                  style="-fx-background-color: white;
+                         -fx-background-radius: 8;
+                         -fx-padding: 20;">
+
+                <Label text="Invoice Records"
+                       style="-fx-font-size: 18px;
+                              -fx-font-weight: bold;
+                              -fx-text-fill: #2c3e50;"/>
+
+                <TextField fx:id="searchField"
+                           promptText="Search by Invoice ID, Invoice Code or Repair ID..."
+                           onKeyReleased="#handleSearch"/>
+
+                <TableView fx:id="invoiceTable"
+                           VBox.vgrow="ALWAYS"
+                           prefHeight="330">
+
+                    <columns>
+
+                        <TableColumn fx:id="invoiceIdColumn"
+                                     text="Invoice ID"
+                                     prefWidth="90"/>
+
+                        <TableColumn fx:id="invoiceCodeColumn"
+                                     text="Invoice Code"
+                                     prefWidth="150"/>
+
+                        <TableColumn fx:id="repairIdColumn"
+                                     text="Repair ID"
+                                     prefWidth="90"/>
+
+                        <TableColumn fx:id="partsTotalColumn"
+                                     text="Parts Total"
+                                     prefWidth="130"/>
+
+                        <TableColumn fx:id="serviceChargeColumn"
+                                     text="Service Charge"
+                                     prefWidth="140"/>
+
+                        <TableColumn fx:id="grandTotalColumn"
+                                     text="Grand Total"
+                                     prefWidth="130"/>
+
+                        <TableColumn fx:id="invoiceDateColumn"
+                                     text="Invoice Date"
+                                     prefWidth="170"/>
+
+                    </columns>
+                </TableView>
+
+                <HBox alignment="CENTER_RIGHT">
+                    <Label fx:id="grandTotalLabel"
+                           text="Grand Total: 0.00"
+                           style="-fx-font-size: 18px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #2c3e50;"/>
+                </HBox>
+
+            </VBox>
+        </VBox>
+    </center>
+
+</BorderPane>
