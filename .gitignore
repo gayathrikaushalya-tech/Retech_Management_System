@@ -37,3 +37,15 @@ build/
 
 ### Mac OS ###
 .DS_Store
+# IntelliJ
+.idea/
+*.iml
+
+# Maven build output
+target/
+
+# Local database configuration
+src/main/resources/db.properties
+
+# Logs
+*.log
