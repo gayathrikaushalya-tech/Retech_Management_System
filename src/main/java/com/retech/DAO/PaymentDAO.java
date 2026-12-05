@@ -9,10 +9,10 @@ import java.time.LocalDateTime;
 
 public class PaymentDAO {
 
-    // 1. Record a payment
-    public boolean savePayment(Payment payment) throws SQLException {
+    // 1. Save a payment
+    public boolean savePayment(Payment payment)
+            throws SQLException {
 
-        // Validate payment information.
         if (payment == null) {
             throw new IllegalArgumentException(
                     "Payment information is required.");
@@ -23,16 +23,27 @@ public class PaymentDAO {
                     "Invalid invoice ID.");
         }
 
-        if (payment.getAmountPaid() == null ||
-                payment.getAmountPaid().signum() <= 0) {
+        BigDecimal amountPaid = payment.getAmountPaid();
 
+        if (amountPaid == null || amountPaid.signum() <= 0) {
             throw new IllegalArgumentException(
                     "Payment amount must be greater than zero.");
         }
 
-        String method = payment.getPaymentMethod();
+        String paymentMethod = payment.getPaymentMethod();
 
-        if (!"Cash".equals(method) && !"Card".equals(method)) {
+        if (paymentMethod == null) {
+            throw new IllegalArgumentException(
+                    "Payment method is required.");
+        }
+
+        paymentMethod = paymentMethod.trim();
+
+        if ("Cash".equalsIgnoreCase(paymentMethod)) {
+            paymentMethod = "Cash";
+        } else if ("Card".equalsIgnoreCase(paymentMethod)) {
+            paymentMethod = "Card";
+        } else {
             throw new IllegalArgumentException(
                     "Payment method must be Cash or Card.");
         }
@@ -42,8 +53,7 @@ public class PaymentDAO {
                         "WHERE invoice_id=? FOR UPDATE";
 
         String checkPaymentSQL =
-                "SELECT payment_id FROM payments " +
-                        "WHERE invoice_id=?";
+                "SELECT payment_id FROM payments WHERE invoice_id=?";
 
         String insertSQL =
                 "INSERT INTO payments " +
@@ -53,15 +63,12 @@ public class PaymentDAO {
 
         try (Connection connection = DBConnection.getConnection()) {
 
-            boolean originalAutoCommit = connection.getAutoCommit();
-
             connection.setAutoCommit(false);
 
             try {
-
                 BigDecimal grandTotal;
 
-                // Get and lock invoice row.
+                // Lock invoice and get invoice total
                 try (PreparedStatement statement =
                              connection.prepareStatement(invoiceSQL)) {
 
@@ -83,7 +90,7 @@ public class PaymentDAO {
                             "Invalid invoice total.");
                 }
 
-                // Check whether payment already exists.
+                // Prevent duplicate payments
                 try (PreparedStatement statement =
                              connection.prepareStatement(checkPaymentSQL)) {
 
@@ -93,43 +100,47 @@ public class PaymentDAO {
 
                         if (resultSet.next()) {
                             throw new SQLException(
-                                    "Payment already recorded for this invoice.");
+                                    "Payment has already been recorded " +
+                                            "for this invoice.");
                         }
                     }
                 }
 
-                BigDecimal amountPaid = payment.getAmountPaid();
-
+                // Validate payment amount
                 if (amountPaid.compareTo(grandTotal) < 0) {
                     throw new SQLException(
-                            "Payment amount is less than invoice total.");
+                            "Insufficient payment amount. " +
+                                    "Required amount: " + grandTotal);
                 }
 
-                BigDecimal changeAmount = BigDecimal.ZERO;
+                BigDecimal changeAmount;
 
-                if ("Cash".equals(method)) {
+                if ("Cash".equals(paymentMethod)) {
 
-                    changeAmount =
-                            amountPaid.subtract(grandTotal);
+                    changeAmount = amountPaid.subtract(grandTotal);
 
-                } else if (amountPaid.compareTo(grandTotal) != 0) {
+                } else {
 
-                    throw new SQLException(
-                            "Card payment must equal the invoice total.");
+                    if (amountPaid.compareTo(grandTotal) != 0) {
+                        throw new SQLException(
+                                "Card payment must equal the invoice total.");
+                    }
+
+                    changeAmount = BigDecimal.ZERO;
                 }
 
-                // Insert payment.
+                LocalDateTime paymentDate = LocalDateTime.now();
+
+                // Insert payment
                 try (PreparedStatement statement =
                              connection.prepareStatement(insertSQL)) {
 
                     statement.setInt(1, payment.getInvoiceId());
                     statement.setBigDecimal(2, amountPaid);
-                    statement.setString(3, method);
+                    statement.setString(3, paymentMethod);
                     statement.setBigDecimal(4, changeAmount);
-
                     statement.setTimestamp(
-                            5,
-                            Timestamp.valueOf(LocalDateTime.now()));
+                            5, Timestamp.valueOf(paymentDate));
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException(
@@ -139,19 +150,22 @@ public class PaymentDAO {
 
                 connection.commit();
 
-                // Update the Payment model.
+                // Update payment model after successful commit
+                payment.setPaymentMethod(paymentMethod);
                 payment.setChangeAmount(changeAmount);
-                payment.setPaymentDate(LocalDateTime.now());
+                payment.setPaymentDate(paymentDate);
 
                 return true;
 
             } catch (SQLException | RuntimeException e) {
 
-                connection.rollback();
-                throw e;
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackException) {
+                    e.addSuppressed(rollbackException);
+                }
 
-            } finally {
-                connection.setAutoCommit(originalAutoCommit);
+                throw e;
             }
         }
     }
@@ -166,10 +180,13 @@ public class PaymentDAO {
         }
 
         String sql =
-                "SELECT * FROM payments WHERE invoice_id=?";
+                "SELECT payment_id, invoice_id, amount_paid, " +
+                        "payment_method, change_amount, payment_date " +
+                        "FROM payments WHERE invoice_id=?";
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, invoiceId);
 
@@ -210,8 +227,9 @@ public class PaymentDAO {
         return null;
     }
 
-    // 3. Check whether an invoice has been fully paid
-    public boolean isInvoicePaid(int invoiceId) throws SQLException {
+    // 3. Check whether an invoice is fully paid
+    public boolean isInvoicePaid(int invoiceId)
+            throws SQLException {
 
         if (invoiceId <= 0) {
             throw new IllegalArgumentException(
@@ -219,52 +237,51 @@ public class PaymentDAO {
         }
 
         String sql =
-                "SELECT i.grand_total, " +
-                        "p.amount_paid, p.change_amount " +
+                "SELECT i.grand_total, p.amount_paid, p.change_amount " +
                         "FROM invoices i " +
                         "INNER JOIN payments p " +
                         "ON i.invoice_id = p.invoice_id " +
                         "WHERE i.invoice_id=?";
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, invoiceId);
 
             try (ResultSet resultSet = statement.executeQuery()) {
 
-                if (resultSet.next()) {
-
-                    BigDecimal grandTotal =
-                            resultSet.getBigDecimal("grand_total");
-
-                    BigDecimal amountPaid =
-                            resultSet.getBigDecimal("amount_paid");
-
-                    BigDecimal changeAmount =
-                            resultSet.getBigDecimal("change_amount");
-
-                    if (grandTotal == null || amountPaid == null) {
-                        return false;
-                    }
-
-                    if (changeAmount == null) {
-                        changeAmount = BigDecimal.ZERO;
-                    }
-
-                    if (changeAmount.signum() < 0 ||
-                            changeAmount.compareTo(amountPaid) > 0) {
-                        return false;
-                    }
-
-                    BigDecimal actualPaid =
-                            amountPaid.subtract(changeAmount);
-
-                    return actualPaid.compareTo(grandTotal) >= 0;
+                if (!resultSet.next()) {
+                    return false;
                 }
+
+                BigDecimal grandTotal =
+                        resultSet.getBigDecimal("grand_total");
+
+                BigDecimal amountPaid =
+                        resultSet.getBigDecimal("amount_paid");
+
+                BigDecimal changeAmount =
+                        resultSet.getBigDecimal("change_amount");
+
+                if (grandTotal == null ||
+                        amountPaid == null ||
+                        changeAmount == null) {
+                    return false;
+                }
+
+                if (grandTotal.signum() < 0 ||
+                        amountPaid.signum() <= 0 ||
+                        changeAmount.signum() < 0 ||
+                        changeAmount.compareTo(amountPaid) > 0) {
+                    return false;
+                }
+
+                BigDecimal actualPaid =
+                        amountPaid.subtract(changeAmount);
+
+                return actualPaid.compareTo(grandTotal) >= 0;
             }
         }
-
-        return false;
     }
 }
