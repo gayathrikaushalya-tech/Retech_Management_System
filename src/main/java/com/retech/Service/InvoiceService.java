@@ -1,7 +1,9 @@
 package com.retech.Service;
 
 import com.retech.DAO.InvoiceDAO;
+import com.retech.DAO.RepairDAO;
 import com.retech.Model.Invoice;
+import com.retech.Model.Repair;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -9,46 +11,75 @@ import java.util.List;
 public class InvoiceService {
 
     private final InvoiceDAO invoiceDAO = new InvoiceDAO();
+    private final RepairDAO repairDAO = new RepairDAO();
 
-    // Generate an invoice for a repair
+    // 1. Generate an invoice only for a Ready for Collection repair
     public boolean generateInvoice(int repairId) throws SQLException {
 
         if (repairId <= 0) {
             throw new IllegalArgumentException(
-                    "Invalid repair ID."
-            );
+                    "Invalid repair ID.");
+        }
+
+        // Check whether the repair exists
+        Repair repair = repairDAO.getRepairById(repairId);
+
+        if (repair == null) {
+            throw new IllegalArgumentException(
+                    "Repair not found.");
+        }
+
+        // Only Ready for Collection repairs can be invoiced
+        if (!"Ready for Collection".equals(repair.getStatus())) {
+            throw new IllegalArgumentException(
+                    "An invoice can only be generated when the repair " +
+                            "status is Ready for Collection.");
+        }
+
+        // Prevent duplicate invoices
+        Invoice existingInvoice =
+                invoiceDAO.getInvoiceByRepairId(repairId);
+
+        if (existingInvoice != null) {
+            throw new IllegalArgumentException(
+                    "An invoice has already been generated for this repair.");
         }
 
         return invoiceDAO.generateInvoice(repairId);
     }
 
-    // Get invoice by invoice ID
+    // 2. Get invoice by invoice ID
     public Invoice getInvoiceById(int invoiceId)
             throws SQLException {
 
         if (invoiceId <= 0) {
             throw new IllegalArgumentException(
-                    "Invalid invoice ID."
-            );
+                    "Invalid invoice ID.");
         }
 
-        return invoiceDAO.getInvoiceById(invoiceId);
+        Invoice invoice = invoiceDAO.getInvoiceById(invoiceId);
+
+        if (invoice == null) {
+            throw new IllegalArgumentException(
+                    "Invoice not found.");
+        }
+
+        return invoice;
     }
 
-    // Get invoice by repair ID
+    // 3. Get invoice by repair ID
     public Invoice getInvoiceByRepairId(int repairId)
             throws SQLException {
 
         if (repairId <= 0) {
             throw new IllegalArgumentException(
-                    "Invalid repair ID."
-            );
+                    "Invalid repair ID.");
         }
 
         return invoiceDAO.getInvoiceByRepairId(repairId);
     }
 
-    // Get all invoices
+    // 4. Get all invoices
     public List<Invoice> getAllInvoices()
             throws SQLException {
 
