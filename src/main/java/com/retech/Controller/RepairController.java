@@ -1,17 +1,19 @@
 package com.retech.Controller;
 
 import com.retech.Main;
+import com.retech.Model.Customer;
 import com.retech.Model.Repair;
+import com.retech.Service.CustomerService;
 import com.retech.Service.RepairService;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -26,7 +28,8 @@ import java.util.List;
 
 public class RepairController {
 
-    @FXML private TextField customerIdField;
+    @FXML private ComboBox<Customer> customerComboBox;
+
     @FXML private TextField deviceTypeField;
     @FXML private TextField brandField;
     @FXML private TextField modelField;
@@ -52,16 +55,24 @@ public class RepairController {
     @FXML private TableColumn<Repair, String> statusColumn;
     @FXML private TableColumn<Repair, LocalDate> receivedDateColumn;
 
+    private final CustomerService customerService =
+            new CustomerService();
+
     private final RepairService repairService =
             new RepairService();
 
     private final ObservableList<Repair> repairList =
             FXCollections.observableArrayList();
 
+    private final ObservableList<Customer> customerList =
+            FXCollections.observableArrayList();
+
     @FXML
     public void initialize() {
 
         configureTable();
+
+        configureCustomerComboBox();
 
         statusComboBox.setItems(
                 FXCollections.observableArrayList(
@@ -74,6 +85,7 @@ public class RepairController {
                 )
         );
 
+        loadCustomers();
         loadRepairs();
 
         repairTable.getSelectionModel()
@@ -90,6 +102,83 @@ public class RepairController {
                         searchRepairs());
     }
 
+    // 1. Configure customer dropdown
+    private void configureCustomerComboBox() {
+
+        customerComboBox.setItems(customerList);
+
+        customerComboBox.setPromptText("Select a customer");
+
+        customerComboBox.setCellFactory(listView ->
+                new ListCell<Customer>() {
+
+                    @Override
+                    protected void updateItem(
+                            Customer customer, boolean empty) {
+
+                        super.updateItem(customer, empty);
+
+                        if (empty || customer == null) {
+                            setText(null);
+                        } else {
+                            setText(formatCustomer(customer));
+                        }
+                    }
+                }
+        );
+
+        customerComboBox.setButtonCell(
+                new ListCell<Customer>() {
+
+                    @Override
+                    protected void updateItem(
+                            Customer customer, boolean empty) {
+
+                        super.updateItem(customer, empty);
+
+                        if (empty || customer == null) {
+                            setText(null);
+                        } else {
+                            setText(formatCustomer(customer));
+                        }
+                    }
+                }
+        );
+    }
+
+    // 2. Format customer dropdown display
+    private String formatCustomer(Customer customer) {
+
+        return customer.getCustomerCode()
+                + " - "
+                + customer.getFullName()
+                + " ("
+                + customer.getPhone()
+                + ")";
+    }
+
+    // 3. Load registered customers
+    private void loadCustomers() {
+
+        try {
+
+            List<Customer> customers =
+                    customerService.getAllCustomers();
+
+            customerList.setAll(customers);
+
+        } catch (SQLException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Customer Loading Error",
+                    "Unable to load registered customers.\n"
+                            + e.getMessage()
+            );
+        }
+    }
+
+    // 4. Configure repair table
     private void configureTable() {
 
         idColumn.setCellValueFactory(
@@ -121,6 +210,7 @@ public class RepairController {
         );
     }
 
+    // 5. Add repair
     @FXML
     private void handleAddRepair() {
 
@@ -163,6 +253,7 @@ public class RepairController {
         }
     }
 
+    // 6. Update repair
     @FXML
     private void handleUpdateRepair() {
 
@@ -229,12 +320,22 @@ public class RepairController {
         }
     }
 
+    // 7. Read repair form
     private Repair readRepairForm() {
 
         Repair repair = new Repair();
 
+        Customer selectedCustomer =
+                customerComboBox.getValue();
+
+        if (selectedCustomer == null) {
+            throw new IllegalArgumentException(
+                    "Please select a customer."
+            );
+        }
+
         repair.setCustomerId(
-                Integer.parseInt(customerIdField.getText().trim())
+                selectedCustomer.getCustomerId()
         );
 
         repair.setDeviceType(deviceTypeField.getText().trim());
@@ -270,6 +371,7 @@ public class RepairController {
         return repair;
     }
 
+    // 8. Clear fields
     @FXML
     private void handleClearFields() {
         clearFields();
@@ -277,7 +379,8 @@ public class RepairController {
 
     private void clearFields() {
 
-        customerIdField.clear();
+        customerComboBox.setValue(null);
+
         deviceTypeField.clear();
         brandField.clear();
         modelField.clear();
@@ -295,6 +398,7 @@ public class RepairController {
         repairTable.getSelectionModel().clearSelection();
     }
 
+    // 9. Load repairs
     private void loadRepairs() {
 
         try {
@@ -315,6 +419,7 @@ public class RepairController {
         }
     }
 
+    // 10. Search repairs
     private void searchRepairs() {
 
         String keyword = searchField.getText();
@@ -353,11 +458,16 @@ public class RepairController {
                 value.toLowerCase().contains(keyword);
     }
 
+    // 11. Display selected repair details
     private void displayRepairDetails(Repair repair) {
 
-        customerIdField.setText(
-                String.valueOf(repair.getCustomerId())
-        );
+        Customer selectedCustomer = customerList.stream()
+                .filter(customer ->
+                        customer.getCustomerId() == repair.getCustomerId())
+                .findFirst()
+                .orElse(null);
+
+        customerComboBox.setValue(selectedCustomer);
 
         repairCodeField.setText(
                 safeText(repair.getRepairCode())
@@ -412,6 +522,7 @@ public class RepairController {
         return value == null ? "" : value;
     }
 
+    // 12. Back to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -429,6 +540,7 @@ public class RepairController {
         }
     }
 
+    // 13. Display alert
     private void showAlert(
             Alert.AlertType type,
             String title,

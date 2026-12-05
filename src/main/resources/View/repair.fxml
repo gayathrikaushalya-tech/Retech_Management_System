@@ -92,14 +92,15 @@
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="0"/>
 
-                            <Label text="Customer ID"
+                            <Label text="Customer"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="0"/>
 
-                            <TextField fx:id="customerIdField"
-                                       promptText="Enter customer ID"
-                                       GridPane.columnIndex="3"
-                                       GridPane.rowIndex="0"/>
+                            <ComboBox fx:id="customerComboBox"
+                                      promptText="Select customer"
+                                      maxWidth="Infinity"
+                                      GridPane.columnIndex="3"
+                                      GridPane.rowIndex="0"/>
 
                             <Label text="Device Type"
                                    GridPane.columnIndex="0"
