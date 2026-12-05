@@ -40,6 +40,7 @@ public class DashboardController {
         loadDashboardStatistics();
     }
 
+    // 1. Load dashboard statistics
     private void loadDashboardStatistics() {
 
         try {
@@ -47,12 +48,11 @@ public class DashboardController {
             int totalCustomers =
                     customerService.getAllCustomers().size();
 
-            int totalRepairs =
-                    repairService.getAllRepairs().size();
+            var repairs = repairService.getAllRepairs();
 
-            int pendingRepairs = (int) repairService
-                    .getAllRepairs()
-                    .stream()
+            int totalRepairs = repairs.size();
+
+            int pendingRepairs = (int) repairs.stream()
                     .filter(repair ->
                             !"Collected".equalsIgnoreCase(repair.getStatus())
                                     && !"Cancelled".equalsIgnoreCase(repair.getStatus()))
@@ -63,77 +63,110 @@ public class DashboardController {
 
             if (totalCustomersLabel != null) {
                 totalCustomersLabel.setText(
-                        String.valueOf(totalCustomers)
-                );
+                        String.valueOf(totalCustomers));
             }
 
             if (totalRepairsLabel != null) {
                 totalRepairsLabel.setText(
-                        String.valueOf(totalRepairs)
-                );
+                        String.valueOf(totalRepairs));
             }
 
             if (pendingRepairsLabel != null) {
                 pendingRepairsLabel.setText(
-                        String.valueOf(pendingRepairs)
-                );
+                        String.valueOf(pendingRepairs));
             }
 
             if (lowStockLabel != null) {
                 lowStockLabel.setText(
-                        String.valueOf(lowStockParts)
-                );
+                        String.valueOf(lowStockParts));
             }
 
         } catch (SQLException e) {
 
             showError(
                     "Unable to load dashboard statistics.\n" +
-                            e.getMessage()
-            );
+                            e.getMessage());
         }
     }
 
+    // 2. Open customer management
     @FXML
     private void openCustomerManagement() {
         navigate(Main::showCustomerManagement);
     }
 
+    // 3. Open repair management
     @FXML
     private void openRepairManagement() {
         navigate(Main::showRepairManagement);
     }
 
+    // 4. Open spare part management
     @FXML
     private void openSparePartManagement() {
         navigate(Main::showSparePartManagement);
     }
 
+    // 5. Open repair parts allocation
     @FXML
     private void openRepairPartsAllocation() {
         navigate(Main::showRepairPartsAllocation);
     }
 
+    // 6. Open invoice management
     @FXML
     private void openInvoiceManagement() {
         navigate(Main::showInvoiceManagement);
     }
 
+    // 7. Open payment management
     @FXML
     private void openPaymentManagement() {
         navigate(Main::showPaymentManagement);
     }
 
+    // 8. Open repair history
     @FXML
     private void openRepairHistory() {
         navigate(Main::showRepairHistory);
     }
 
+    // 9. Open reports
     @FXML
     private void openReports() {
         navigate(Main::showReports);
     }
 
+    // 10. Logout
+    @FXML
+    private void handleLogout() {
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("ReTech - Logout");
+        alert.setHeaderText("Confirm Logout");
+        alert.setContentText("Are you sure you want to log out?");
+
+        var result = alert.showAndWait();
+
+        if (result.isPresent()
+                && result.get() == javafx.scene.control.ButtonType.OK) {
+
+            try {
+                Main.showLoginPage();
+
+            } catch (IOException e) {
+                Alert errorAlert = new Alert(Alert.AlertType.ERROR);
+                errorAlert.setTitle("Logout Error");
+                errorAlert.setHeaderText("Unable to Logout");
+                errorAlert.setContentText(
+                        "Unable to return to the login page: " + e.getMessage()
+                );
+                errorAlert.showAndWait();
+            }
+        }
+    }
+
+    // 11. Navigation helper
     private void navigate(PageAction action) {
 
         try {
@@ -143,11 +176,11 @@ public class DashboardController {
 
             showError(
                     "Unable to open the selected page.\n" +
-                            e.getMessage()
-            );
+                            e.getMessage());
         }
     }
 
+    // 12. Display error
     private void showError(String message) {
 
         Alert alert = new Alert(Alert.AlertType.ERROR);

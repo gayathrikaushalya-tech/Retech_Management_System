@@ -16,6 +16,8 @@
             prefHeight="750"
             style="-fx-background-color: #F4F6F9;">
 
+    <!-- Top Header -->
+
     <top>
         <HBox alignment="CENTER_LEFT"
               spacing="15"
@@ -35,8 +37,23 @@
                    style="-fx-font-size: 15px;
                           -fx-text-fill: #DCE6F1;"/>
 
+            <HBox HBox.hgrow="ALWAYS"/>
+
+            <Button text="Logout"
+                    onAction="#handleLogout"
+                    prefWidth="100"
+                    prefHeight="38"
+                    style="-fx-background-color: #DC2626;
+                           -fx-text-fill: white;
+                           -fx-font-size: 13px;
+                           -fx-font-weight: bold;
+                           -fx-background-radius: 6;
+                           -fx-cursor: hand;"/>
+
         </HBox>
     </top>
+
+    <!-- Main Dashboard Content -->
 
     <center>
         <ScrollPane fitToWidth="true"
@@ -69,9 +86,11 @@
 
                     </VBox>
 
-                    <!-- Statistics -->
+                    <!-- Dashboard Statistics -->
 
                     <GridPane hgap="15" vgap="15">
+
+                        <!-- Total Customers -->
 
                         <VBox GridPane.columnIndex="0"
                               GridPane.rowIndex="0"
@@ -100,6 +119,8 @@
 
                         </VBox>
 
+                        <!-- Total Repairs -->
+
                         <VBox GridPane.columnIndex="1"
                               GridPane.rowIndex="0"
                               spacing="10"
@@ -127,6 +148,8 @@
 
                         </VBox>
 
+                        <!-- Pending Repairs -->
+
                         <VBox GridPane.columnIndex="2"
                               GridPane.rowIndex="0"
                               spacing="10"
@@ -153,6 +176,8 @@
                                           -fx-text-fill: #D97706;"/>
 
                         </VBox>
+
+                        <!-- Low Stock Parts -->
 
                         <VBox GridPane.columnIndex="3"
                               GridPane.rowIndex="0"
@@ -326,6 +351,8 @@
                         </GridPane>
 
                     </VBox>
+
+                    <!-- Footer -->
 
                     <Label text="ReTech Management System"
                            style="-fx-font-size: 12px;

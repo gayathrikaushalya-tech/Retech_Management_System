@@ -19,11 +19,26 @@ public class LoginController {
 
     private final UserService userService = new UserService();
 
+    // 1. Handle login
     @FXML
     private void handleLogin() {
 
-        String username = usernameField.getText().trim();
-        String password = passwordField.getText();
+        if (usernameField == null || passwordField == null) {
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Login Error",
+                    "Login form could not be loaded correctly."
+            );
+            return;
+        }
+
+        String username = usernameField.getText() == null
+                ? ""
+                : usernameField.getText().trim();
+
+        String password = passwordField.getText() == null
+                ? ""
+                : passwordField.getText();
 
         if (username.isEmpty() || password.isEmpty()) {
 
@@ -65,6 +80,24 @@ public class LoginController {
         }
     }
 
+    // 2. Clear login fields
+    @FXML
+    private void handleClear() {
+
+        if (usernameField != null) {
+            usernameField.clear();
+        }
+
+        if (passwordField != null) {
+            passwordField.clear();
+        }
+
+        if (usernameField != null) {
+            usernameField.requestFocus();
+        }
+    }
+
+    // 3. Display alert
     private void showAlert(
             Alert.AlertType type,
             String title,
