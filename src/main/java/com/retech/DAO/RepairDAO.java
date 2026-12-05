@@ -6,8 +6,19 @@ import com.retech.Util.DBConnection;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class RepairDAO {
+
+    private static final Map<String, List<String>> ALLOWED_TRANSITIONS =
+            Map.of(
+                    "Received", List.of("Diagnosing"),
+                    "Diagnosing", List.of("In Progress"),
+                    "In Progress", List.of("Ready for Collection"),
+                    "Ready for Collection", List.of("Collected"),
+                    "Collected", List.of(),
+                    "Cancelled", List.of()
+            );
 
     // 1. Register a new repair
     public boolean saveRepair(Repair repair) throws SQLException {
@@ -38,19 +49,19 @@ public class RepairDAO {
                     Date.valueOf(repair.getEstimatedCompletionDate()));
 
             statement.setBigDecimal(13, repair.getServiceCharge());
-            statement.setString(14, repair.getStatus());
+            statement.setString(14, "Received");
 
             return statement.executeUpdate() > 0;
         }
     }
 
-    // 2. Update repair details
+    // 2. Update repair details without changing its status
     public boolean updateRepair(Repair repair) throws SQLException {
 
         String sql = "UPDATE repairs SET customer_id=?, device_type=?, " +
                 "brand=?, model=?, serial_number=?, reported_fault=?, " +
                 "diagnosis=?, technician=?, technician_notes=?, " +
-                "estimated_completion_date=?, service_charge=?, status=? " +
+                "estimated_completion_date=?, service_charge=? " +
                 "WHERE repair_id=?";
 
         try (Connection connection = DBConnection.getConnection();
@@ -70,44 +81,272 @@ public class RepairDAO {
                     Date.valueOf(repair.getEstimatedCompletionDate()));
 
             statement.setBigDecimal(11, repair.getServiceCharge());
-            statement.setString(12, repair.getStatus());
-            statement.setInt(13, repair.getRepairId());
+            statement.setInt(12, repair.getRepairId());
 
             return statement.executeUpdate() > 0;
         }
     }
 
-    // 3. Update repair status
-    public boolean updateRepairStatus(int repairId, String status)
+    // 3. Update status in the required sequence
+    public boolean updateRepairStatus(int repairId, String newStatus)
             throws SQLException {
 
-        String sql = "UPDATE repairs SET status=? WHERE repair_id=?";
+        if (repairId <= 0) {
+            throw new IllegalArgumentException("Invalid repair ID.");
+        }
 
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        if (newStatus == null || !ALLOWED_TRANSITIONS.containsKey(newStatus)) {
+            throw new IllegalArgumentException("Invalid repair status.");
+        }
 
-            statement.setString(1, status);
-            statement.setInt(2, repairId);
+        if ("Cancelled".equals(newStatus)) {
+            throw new IllegalArgumentException(
+                    "Please use the cancellation operation to cancel a repair.");
+        }
 
-            return statement.executeUpdate() > 0;
+        return executeTransaction(connection -> {
+
+            String currentStatus = getCurrentStatusForUpdate(
+                    connection, repairId);
+
+            if (currentStatus == null) {
+                throw new SQLException("Repair not found.");
+            }
+
+            List<String> allowed =
+                    ALLOWED_TRANSITIONS.getOrDefault(
+                            currentStatus, List.of());
+
+            if (!allowed.contains(newStatus)) {
+                throw new SQLException(
+                        "Invalid status transition. A repair that is " +
+                                currentStatus + " cannot move to " + newStatus + ".");
+            }
+
+            String sql = "UPDATE repairs SET status=? WHERE repair_id=?";
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(sql)) {
+
+                statement.setString(1, newStatus);
+                statement.setInt(2, repairId);
+
+                return statement.executeUpdate() > 0;
+            }
+        });
+    }
+
+    // 4. Cancel a repair and restore allocated stock
+    public boolean cancelRepair(int repairId) throws SQLException {
+
+        if (repairId <= 0) {
+            throw new IllegalArgumentException("Invalid repair ID.");
+        }
+
+        return executeTransaction(connection -> {
+
+            String currentStatus = getCurrentStatusForUpdate(
+                    connection, repairId);
+
+            if (currentStatus == null) {
+                throw new SQLException("Repair not found.");
+            }
+
+            if ("Cancelled".equals(currentStatus)) {
+                throw new SQLException("This repair is already cancelled.");
+            }
+
+            if ("Collected".equals(currentStatus)) {
+                throw new SQLException(
+                        "A collected repair cannot be cancelled.");
+            }
+
+            // A repair with an invoice cannot be cancelled.
+            String invoiceSql =
+                    "SELECT invoice_id FROM invoices " +
+                            "WHERE repair_id=? LIMIT 1 FOR UPDATE";
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(invoiceSql)) {
+
+                statement.setInt(1, repairId);
+
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    if (resultSet.next()) {
+                        throw new SQLException(
+                                "This repair has already been invoiced " +
+                                        "and cannot be cancelled.");
+                    }
+                }
+            }
+
+            restoreAllocatedStock(connection, repairId);
+
+            String updateSql =
+                    "UPDATE repairs SET status='Cancelled' " +
+                            "WHERE repair_id=?";
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(updateSql)) {
+
+                statement.setInt(1, repairId);
+
+                return statement.executeUpdate() > 0;
+            }
+        });
+    }
+
+    // 5. Restore stock for allocations that have not been restored
+    private void restoreAllocatedStock(Connection connection, int repairId)
+            throws SQLException {
+
+        String selectSql =
+                "SELECT allocation_id, part_id, quantity " +
+                        "FROM repair_part_allocations " +
+                        "WHERE repair_id=? AND stock_restored=FALSE FOR UPDATE";
+
+        String restoreSql =
+                "UPDATE spare_parts " +
+                        "SET stock_quantity = stock_quantity + ? " +
+                        "WHERE part_id=?";
+
+        String markRestoredSql =
+                "UPDATE repair_part_allocations " +
+                        "SET stock_restored=TRUE " +
+                        "WHERE allocation_id=? AND stock_restored=FALSE";
+
+        try (PreparedStatement select =
+                     connection.prepareStatement(selectSql);
+             PreparedStatement restore =
+                     connection.prepareStatement(restoreSql);
+             PreparedStatement markRestored =
+                     connection.prepareStatement(markRestoredSql)) {
+
+            select.setInt(1, repairId);
+
+            try (ResultSet resultSet = select.executeQuery()) {
+
+                while (resultSet.next()) {
+
+                    int allocationId =
+                            resultSet.getInt("allocation_id");
+
+                    int partId = resultSet.getInt("part_id");
+                    int quantity = resultSet.getInt("quantity");
+
+                    if (quantity <= 0) {
+                        throw new SQLException(
+                                "Invalid allocation quantity found.");
+                    }
+
+                    restore.setInt(1, quantity);
+                    restore.setInt(2, partId);
+
+                    if (restore.executeUpdate() != 1) {
+                        throw new SQLException(
+                                "Unable to restore stock for spare part ID "
+                                        + partId + ".");
+                    }
+
+                    markRestored.setInt(1, allocationId);
+
+                    if (markRestored.executeUpdate() != 1) {
+                        throw new SQLException(
+                                "Unable to update allocation stock history.");
+                    }
+                }
+            }
         }
     }
 
-    // 4. Delete a repair
-    public boolean deleteRepair(int repairId) throws SQLException {
+    // 6. Get current status while locking the repair row
+    private String getCurrentStatusForUpdate(
+            Connection connection, int repairId) throws SQLException {
 
-        String sql = "DELETE FROM repairs WHERE repair_id=?";
+        String sql =
+                "SELECT status FROM repairs " +
+                        "WHERE repair_id=? FOR UPDATE";
 
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, repairId);
 
-            return statement.executeUpdate() > 0;
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return resultSet.getString("status");
+                }
+            }
         }
+
+        return null;
     }
 
-    // 5. Find repair by ID
+    // 7. Delete a repair only when it has no financial/allocation history
+    public boolean deleteRepair(int repairId) throws SQLException {
+
+        if (repairId <= 0) {
+            throw new IllegalArgumentException("Invalid repair ID.");
+        }
+
+        return executeTransaction(connection -> {
+
+            String status = getCurrentStatusForUpdate(
+                    connection, repairId);
+
+            if (status == null) {
+                return false;
+            }
+
+            String invoiceSql =
+                    "SELECT invoice_id FROM invoices " +
+                            "WHERE repair_id=? LIMIT 1";
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(invoiceSql)) {
+
+                statement.setInt(1, repairId);
+
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    if (resultSet.next()) {
+                        throw new SQLException(
+                                "This repair cannot be deleted because " +
+                                        "it has invoice history.");
+                    }
+                }
+            }
+
+            String allocationSql =
+                    "SELECT allocation_id FROM repair_part_allocations " +
+                            "WHERE repair_id=? LIMIT 1";
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(allocationSql)) {
+
+                statement.setInt(1, repairId);
+
+                try (ResultSet resultSet = statement.executeQuery()) {
+                    if (resultSet.next()) {
+                        throw new SQLException(
+                                "This repair cannot be deleted because " +
+                                        "it has spare-part allocation history.");
+                    }
+                }
+            }
+
+            String deleteSql =
+                    "DELETE FROM repairs WHERE repair_id=?";
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(deleteSql)) {
+
+                statement.setInt(1, repairId);
+                return statement.executeUpdate() > 0;
+            }
+        });
+    }
+
+    // 8. Find repair by ID
     public Repair getRepairById(int repairId) throws SQLException {
 
         String sql = "SELECT * FROM repairs WHERE repair_id=?";
@@ -118,7 +357,6 @@ public class RepairDAO {
             statement.setInt(1, repairId);
 
             try (ResultSet resultSet = statement.executeQuery()) {
-
                 if (resultSet.next()) {
                     return mapRepair(resultSet);
                 }
@@ -128,7 +366,7 @@ public class RepairDAO {
         return null;
     }
 
-    // 6. Get all repairs
+    // 9. Get all repairs
     public List<Repair> getAllRepairs() throws SQLException {
 
         List<Repair> repairs = new ArrayList<>();
@@ -147,7 +385,7 @@ public class RepairDAO {
         return repairs;
     }
 
-    // 7. Get repairs by status
+    // 10. Get repairs by status
     public List<Repair> getRepairsByStatus(String status)
             throws SQLException {
 
@@ -162,7 +400,6 @@ public class RepairDAO {
             statement.setString(1, status);
 
             try (ResultSet resultSet = statement.executeQuery()) {
-
                 while (resultSet.next()) {
                     repairs.add(mapRepair(resultSet));
                 }
@@ -172,7 +409,7 @@ public class RepairDAO {
         return repairs;
     }
 
-    // 8. Convert database record into Repair object
+    // 11. Map database record to Repair object
     private Repair mapRepair(ResultSet resultSet) throws SQLException {
 
         Repair repair = new Repair();
@@ -212,5 +449,34 @@ public class RepairDAO {
         repair.setStatus(resultSet.getString("status"));
 
         return repair;
+    }
+
+    // 12. Transaction helper
+    private <T> T executeTransaction(SqlWork<T> work)
+            throws SQLException {
+
+        try (Connection connection = DBConnection.getConnection()) {
+
+            boolean originalAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+
+            try {
+                T result = work.execute(connection);
+                connection.commit();
+                return result;
+
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+
+            } finally {
+                connection.setAutoCommit(originalAutoCommit);
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface SqlWork<T> {
+        T execute(Connection connection) throws SQLException;
     }
 }
