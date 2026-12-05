@@ -32,7 +32,7 @@ public class SparePartService {
 
         if (part == null || part.getPartId() <= 0) {
             throw new IllegalArgumentException(
-                    "Invalid spare part.");
+                    "Invalid spare part information.");
         }
 
         validateSparePart(part);
@@ -48,7 +48,34 @@ public class SparePartService {
                     "Invalid spare part ID.");
         }
 
-        return sparePartDAO.deleteSparePart(partId);
+        SparePart existing = sparePartDAO.getSparePartById(partId);
+
+        if (existing == null) {
+            throw new IllegalArgumentException(
+                    "Spare part not found.");
+        }
+
+        try {
+            boolean deleted = sparePartDAO.deleteSparePart(partId);
+
+            if (!deleted) {
+                throw new SQLException(
+                        "Spare part could not be deleted.");
+            }
+
+            return true;
+
+        } catch (SQLException e) {
+
+            if (isForeignKeyViolation(e)) {
+                throw new IllegalArgumentException(
+                        "This spare part cannot be deleted because " +
+                                "it is linked to existing repair allocations. " +
+                                "Keep the spare part record for repair history.", e);
+            }
+
+            throw e;
+        }
     }
 
     // 4. Get spare part by ID
@@ -114,7 +141,25 @@ public class SparePartService {
         }
     }
 
-    // 8. Generate spare part code
+    // 8. Check whether an error is a foreign-key violation
+    private boolean isForeignKeyViolation(SQLException e) {
+
+        SQLException current = e;
+
+        while (current != null) {
+
+            if ("23000".equals(current.getSQLState()) &&
+                    current.getErrorCode() == 1451) {
+                return true;
+            }
+
+            current = current.getNextException();
+        }
+
+        return false;
+    }
+
+    // 9. Generate spare part code
     private String generatePartCode() {
 
         return "PRT-" + System.currentTimeMillis();

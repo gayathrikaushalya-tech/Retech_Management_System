@@ -30,9 +30,9 @@ public class CustomerService {
     // 2. Update customer
     public boolean updateCustomer(Customer customer) throws SQLException {
 
-        if (customer.getCustomerId() <= 0) {
+        if (customer == null || customer.getCustomerId() <= 0) {
             throw new IllegalArgumentException(
-                    "Invalid customer ID.");
+                    "Invalid customer information.");
         }
 
         validateCustomer(customer);
@@ -48,7 +48,34 @@ public class CustomerService {
                     "Invalid customer ID.");
         }
 
-        return customerDAO.deleteCustomer(customerId);
+        Customer existing = customerDAO.getCustomerById(customerId);
+
+        if (existing == null) {
+            throw new IllegalArgumentException(
+                    "Customer not found.");
+        }
+
+        try {
+            boolean deleted = customerDAO.deleteCustomer(customerId);
+
+            if (!deleted) {
+                throw new SQLException(
+                        "Customer could not be deleted.");
+            }
+
+            return true;
+
+        } catch (SQLException e) {
+
+            if (isForeignKeyViolation(e)) {
+                throw new IllegalArgumentException(
+                        "This customer cannot be deleted because " +
+                                "they have existing repair records. " +
+                                "Keep the customer record for repair history.", e);
+            }
+
+            throw e;
+        }
     }
 
     // 4. Get customer by ID
@@ -90,9 +117,10 @@ public class CustomerService {
                     "Customer phone number is required.");
         }
 
-        if (customer.getEmail() != null &&
-                !customer.getEmail().trim().isEmpty() &&
-                !customer.getEmail().matches(
+        String email = customer.getEmail();
+
+        if (email != null && !email.trim().isEmpty() &&
+                !email.trim().matches(
                         "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
 
             throw new IllegalArgumentException(
@@ -100,7 +128,25 @@ public class CustomerService {
         }
     }
 
-    // 7. Generate customer code
+    // 7. Check whether an error is a foreign-key violation
+    private boolean isForeignKeyViolation(SQLException e) {
+
+        SQLException current = e;
+
+        while (current != null) {
+
+            if ("23000".equals(current.getSQLState()) &&
+                    current.getErrorCode() == 1451) {
+                return true;
+            }
+
+            current = current.getNextException();
+        }
+
+        return false;
+    }
+
+    // 8. Generate customer code
     private String generateCustomerCode() {
 
         return "CUS-" + System.currentTimeMillis();
