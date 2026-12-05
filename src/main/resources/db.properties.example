@@ -1,0 +1,3 @@
+db.url=jdbc:mysql://localhost:3306/retech_db
+db.username=mysql_username
+db.password=mysql_password

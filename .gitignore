@@ -49,3 +49,5 @@ src/main/resources/db.properties
 
 # Logs
 *.log
+# Local database credentials
+src/main/resources/db.properties
