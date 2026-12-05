@@ -33,7 +33,8 @@ public class RepairPartAllocationDAO {
         }
 
         String repairSQL =
-                "SELECT status FROM repairs WHERE repair_id=? FOR UPDATE";
+                "SELECT status FROM repairs " +
+                        "WHERE repair_id=? FOR UPDATE";
 
         String stockSQL =
                 "SELECT stock_quantity, unit_price FROM spare_parts " +
@@ -46,8 +47,8 @@ public class RepairPartAllocationDAO {
                         "VALUES (?, ?, ?, ?, ?, FALSE)";
 
         String updateStockSQL =
-                "UPDATE spare_parts SET stock_quantity = " +
-                        "stock_quantity - ? " +
+                "UPDATE spare_parts " +
+                        "SET stock_quantity = stock_quantity - ? " +
                         "WHERE part_id=? AND stock_quantity >= ?";
 
         try (Connection connection = DBConnection.getConnection()) {
@@ -56,8 +57,7 @@ public class RepairPartAllocationDAO {
             connection.setAutoCommit(false);
 
             try {
-
-                // Lock and check repair status
+                // Lock and validate repair
                 try (PreparedStatement statement =
                              connection.prepareStatement(repairSQL)) {
 
@@ -71,9 +71,9 @@ public class RepairPartAllocationDAO {
 
                         String status = resultSet.getString("status");
 
-                        if (!"Received".equals(status) &&
-                                !"Diagnosing".equals(status) &&
-                                !"In Progress".equals(status)) {
+                        if (!"Received".equals(status)
+                                && !"Diagnosing".equals(status)
+                                && !"In Progress".equals(status)) {
 
                             throw new SQLException(
                                     "Spare parts can only be allocated " +
@@ -85,7 +85,7 @@ public class RepairPartAllocationDAO {
                 int availableStock;
                 BigDecimal unitPrice;
 
-                // Lock spare part and retrieve current stock and price
+                // Lock spare part and retrieve stock and price
                 try (PreparedStatement statement =
                              connection.prepareStatement(stockSQL)) {
 
@@ -94,8 +94,7 @@ public class RepairPartAllocationDAO {
                     try (ResultSet resultSet = statement.executeQuery()) {
 
                         if (!resultSet.next()) {
-                            throw new SQLException(
-                                    "Spare part not found.");
+                            throw new SQLException("Spare part not found.");
                         }
 
                         availableStock =
@@ -118,17 +117,16 @@ public class RepairPartAllocationDAO {
 
                 if (availableStock < allocation.getQuantity()) {
                     throw new SQLException(
-                            "Insufficient spare part stock. " +
-                                    "Available quantity: " + availableStock);
+                            "Insufficient spare part stock. Available: "
+                                    + availableStock);
                 }
 
-                // Calculate allocation cost using recorded unit price
                 BigDecimal lineTotal =
                         unitPrice.multiply(
                                 BigDecimal.valueOf(
                                         allocation.getQuantity()));
 
-                // Insert allocation record
+                // Insert allocation history
                 try (PreparedStatement statement =
                              connection.prepareStatement(insertSQL)) {
 
@@ -177,7 +175,7 @@ public class RepairPartAllocationDAO {
         }
     }
 
-    // 2. Get active parts allocated to a repair
+    // 2. Get active allocations for a repair
     public List<RepairPartAllocation> getAllocationsByRepairId(
             int repairId) throws SQLException {
 
@@ -188,7 +186,9 @@ public class RepairPartAllocationDAO {
         List<RepairPartAllocation> allocations = new ArrayList<>();
 
         String sql =
-                "SELECT * FROM repair_part_allocations " +
+                "SELECT allocation_id, repair_id, part_id, quantity, " +
+                        "recorded_unit_price, line_total " +
+                        "FROM repair_part_allocations " +
                         "WHERE repair_id=? AND stock_restored=FALSE " +
                         "ORDER BY allocation_id DESC";
 
@@ -209,7 +209,7 @@ public class RepairPartAllocationDAO {
         return allocations;
     }
 
-    // 3. Calculate active spare part cost for a repair
+    // 3. Calculate active spare part cost
     public BigDecimal getPartsTotal(int repairId)
             throws SQLException {
 
@@ -242,7 +242,7 @@ public class RepairPartAllocationDAO {
         return BigDecimal.ZERO;
     }
 
-    // 4. Remove an allocation and restore stock
+    // 4. Remove allocation and restore stock
     // Allocation history is retained.
     public boolean removeAllocation(int allocationId)
             throws SQLException {
@@ -257,7 +257,8 @@ public class RepairPartAllocationDAO {
                         "WHERE allocation_id=?";
 
         String lockRepairSQL =
-                "SELECT status FROM repairs WHERE repair_id=? FOR UPDATE";
+                "SELECT status FROM repairs " +
+                        "WHERE repair_id=? FOR UPDATE";
 
         String checkInvoiceSQL =
                 "SELECT invoice_id FROM invoices WHERE repair_id=?";
@@ -268,8 +269,10 @@ public class RepairPartAllocationDAO {
                         "WHERE allocation_id=? FOR UPDATE";
 
         String restoreStockSQL =
-                "UPDATE spare_parts SET stock_quantity = " +
-                        "stock_quantity + ? WHERE part_id=?";
+                "UPDATE spare_parts " +
+                        "SET stock_quantity = stock_quantity + ? " +
+                        "WHERE part_id=? " +
+                        "AND stock_quantity <= 2147483647 - ?";
 
         String markRestoredSQL =
                 "UPDATE repair_part_allocations " +
@@ -282,10 +285,9 @@ public class RepairPartAllocationDAO {
             connection.setAutoCommit(false);
 
             try {
-
                 int repairId;
 
-                // Find the repair associated with this allocation
+                // Find associated repair
                 try (PreparedStatement statement =
                              connection.prepareStatement(findRepairSQL)) {
 
@@ -294,7 +296,6 @@ public class RepairPartAllocationDAO {
                     try (ResultSet resultSet = statement.executeQuery()) {
 
                         if (!resultSet.next()) {
-                            connection.rollback();
                             return false;
                         }
 
@@ -302,7 +303,7 @@ public class RepairPartAllocationDAO {
                     }
                 }
 
-                // Lock the repair first to coordinate with invoice generation
+                // Lock repair row first
                 try (PreparedStatement statement =
                              connection.prepareStatement(lockRepairSQL)) {
 
@@ -316,9 +317,9 @@ public class RepairPartAllocationDAO {
 
                         String status = resultSet.getString("status");
 
-                        if (!"Received".equals(status) &&
-                                !"Diagnosing".equals(status) &&
-                                !"In Progress".equals(status)) {
+                        if (!"Received".equals(status)
+                                && !"Diagnosing".equals(status)
+                                && !"In Progress".equals(status)) {
 
                             throw new SQLException(
                                     "Allocations can only be removed " +
@@ -327,7 +328,7 @@ public class RepairPartAllocationDAO {
                     }
                 }
 
-                // Do not change allocations after invoice generation
+                // Prevent changes after invoice generation
                 try (PreparedStatement statement =
                              connection.prepareStatement(checkInvoiceSQL)) {
 
@@ -360,10 +361,7 @@ public class RepairPartAllocationDAO {
                                     "Allocation not found.");
                         }
 
-                        int allocationRepairId =
-                                resultSet.getInt("repair_id");
-
-                        if (allocationRepairId != repairId) {
+                        if (resultSet.getInt("repair_id") != repairId) {
                             throw new SQLException(
                                     "Allocation repair information changed.");
                         }
@@ -378,7 +376,7 @@ public class RepairPartAllocationDAO {
 
                 if (alreadyRestored) {
                     throw new SQLException(
-                            "Stock has already been restored for this allocation.");
+                            "Stock has already been restored.");
                 }
 
                 if (quantity <= 0) {
@@ -386,20 +384,22 @@ public class RepairPartAllocationDAO {
                             "Invalid allocation quantity.");
                 }
 
-                // Restore stock
+                // Restore stock without allowing INT overflow
                 try (PreparedStatement statement =
                              connection.prepareStatement(restoreStockSQL)) {
 
                     statement.setInt(1, quantity);
                     statement.setInt(2, partId);
+                    statement.setInt(3, quantity);
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException(
-                                "Unable to restore spare part stock.");
+                                "Unable to restore stock. " +
+                                        "Check the spare part record and stock limit.");
                     }
                 }
 
-                // Retain allocation history
+                // Mark allocation as restored
                 try (PreparedStatement statement =
                              connection.prepareStatement(markRestoredSQL)) {
 
