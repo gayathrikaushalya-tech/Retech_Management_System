@@ -3,6 +3,7 @@ package com.retech.DAO;
 import com.retech.Model.Repair;
 import com.retech.Util.DBConnection;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +45,9 @@ public class RepairDAO {
             statement.setString(9, repair.getTechnician());
             statement.setString(10, repair.getTechnicianNotes());
 
-            statement.setDate(11, Date.valueOf(repair.getReceivedDate()));
+            statement.setDate(11,
+                    Date.valueOf(repair.getReceivedDate()));
+
             statement.setDate(12,
                     Date.valueOf(repair.getEstimatedCompletionDate()));
 
@@ -95,7 +98,9 @@ public class RepairDAO {
             throw new IllegalArgumentException("Invalid repair ID.");
         }
 
-        if (newStatus == null || !ALLOWED_TRANSITIONS.containsKey(newStatus)) {
+        if (newStatus == null ||
+                !ALLOWED_TRANSITIONS.containsKey(newStatus)) {
+
             throw new IllegalArgumentException("Invalid repair status.");
         }
 
@@ -106,8 +111,8 @@ public class RepairDAO {
 
         return executeTransaction(connection -> {
 
-            String currentStatus = getCurrentStatusForUpdate(
-                    connection, repairId);
+            String currentStatus =
+                    getCurrentStatusForUpdate(connection, repairId);
 
             if (currentStatus == null) {
                 throw new SQLException("Repair not found.");
@@ -123,7 +128,13 @@ public class RepairDAO {
                                 currentStatus + " cannot move to " + newStatus + ".");
             }
 
-            String sql = "UPDATE repairs SET status=? WHERE repair_id=?";
+            // Verify full payment before allowing collection.
+            if ("Collected".equals(newStatus)) {
+                verifyFullPayment(connection, repairId);
+            }
+
+            String sql =
+                    "UPDATE repairs SET status=? WHERE repair_id=?";
 
             try (PreparedStatement statement =
                          connection.prepareStatement(sql)) {
@@ -145,8 +156,8 @@ public class RepairDAO {
 
         return executeTransaction(connection -> {
 
-            String currentStatus = getCurrentStatusForUpdate(
-                    connection, repairId);
+            String currentStatus =
+                    getCurrentStatusForUpdate(connection, repairId);
 
             if (currentStatus == null) {
                 throw new SQLException("Repair not found.");
@@ -172,6 +183,7 @@ public class RepairDAO {
                 statement.setInt(1, repairId);
 
                 try (ResultSet resultSet = statement.executeQuery()) {
+
                     if (resultSet.next()) {
                         throw new SQLException(
                                 "This repair has already been invoiced " +
@@ -197,8 +209,8 @@ public class RepairDAO {
     }
 
     // 5. Restore stock for allocations that have not been restored
-    private void restoreAllocatedStock(Connection connection, int repairId)
-            throws SQLException {
+    private void restoreAllocatedStock(
+            Connection connection, int repairId) throws SQLException {
 
         String selectSql =
                 "SELECT allocation_id, part_id, quantity " +
@@ -231,8 +243,11 @@ public class RepairDAO {
                     int allocationId =
                             resultSet.getInt("allocation_id");
 
-                    int partId = resultSet.getInt("part_id");
-                    int quantity = resultSet.getInt("quantity");
+                    int partId =
+                            resultSet.getInt("part_id");
+
+                    int quantity =
+                            resultSet.getInt("quantity");
 
                     if (quantity <= 0) {
                         throw new SQLException(
@@ -273,6 +288,7 @@ public class RepairDAO {
             statement.setInt(1, repairId);
 
             try (ResultSet resultSet = statement.executeQuery()) {
+
                 if (resultSet.next()) {
                     return resultSet.getString("status");
                 }
@@ -282,7 +298,90 @@ public class RepairDAO {
         return null;
     }
 
-    // 7. Delete a repair only when it has no financial/allocation history
+    // 7. Verify that the invoice has been fully paid
+    private void verifyFullPayment(
+            Connection connection, int repairId) throws SQLException {
+
+        String invoiceSql =
+                "SELECT invoice_id, grand_total " +
+                        "FROM invoices WHERE repair_id=? FOR UPDATE";
+
+        int invoiceId;
+        BigDecimal grandTotal;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(invoiceSql)) {
+
+            statement.setInt(1, repairId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (!resultSet.next()) {
+                    throw new SQLException(
+                            "Cannot collect this repair. " +
+                                    "An invoice has not been generated.");
+                }
+
+                invoiceId = resultSet.getInt("invoice_id");
+                grandTotal = resultSet.getBigDecimal("grand_total");
+            }
+        }
+
+        if (grandTotal == null || grandTotal.signum() < 0) {
+            throw new SQLException("Invalid invoice total.");
+        }
+
+        String paymentSql =
+                "SELECT amount_paid, change_amount " +
+                        "FROM payments WHERE invoice_id=? FOR UPDATE";
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(paymentSql)) {
+
+            statement.setInt(1, invoiceId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (!resultSet.next()) {
+                    throw new SQLException(
+                            "Cannot collect this repair. " +
+                                    "Full payment has not been received.");
+                }
+
+                BigDecimal amountPaid =
+                        resultSet.getBigDecimal("amount_paid");
+
+                BigDecimal changeAmount =
+                        resultSet.getBigDecimal("change_amount");
+
+                if (amountPaid == null || amountPaid.signum() < 0) {
+                    throw new SQLException("Invalid payment amount.");
+                }
+
+                if (changeAmount == null) {
+                    changeAmount = BigDecimal.ZERO;
+                }
+
+                if (changeAmount.signum() < 0 ||
+                        changeAmount.compareTo(amountPaid) > 0) {
+
+                    throw new SQLException(
+                            "Invalid payment change amount.");
+                }
+
+                BigDecimal actualPaid =
+                        amountPaid.subtract(changeAmount);
+
+                if (actualPaid.compareTo(grandTotal) < 0) {
+                    throw new SQLException(
+                            "Cannot collect this repair. " +
+                                    "The invoice is not fully paid.");
+                }
+            }
+        }
+    }
+
+    // 8. Delete a repair only when it has no financial/allocation history
     public boolean deleteRepair(int repairId) throws SQLException {
 
         if (repairId <= 0) {
@@ -291,8 +390,8 @@ public class RepairDAO {
 
         return executeTransaction(connection -> {
 
-            String status = getCurrentStatusForUpdate(
-                    connection, repairId);
+            String status =
+                    getCurrentStatusForUpdate(connection, repairId);
 
             if (status == null) {
                 return false;
@@ -308,6 +407,7 @@ public class RepairDAO {
                 statement.setInt(1, repairId);
 
                 try (ResultSet resultSet = statement.executeQuery()) {
+
                     if (resultSet.next()) {
                         throw new SQLException(
                                 "This repair cannot be deleted because " +
@@ -326,6 +426,7 @@ public class RepairDAO {
                 statement.setInt(1, repairId);
 
                 try (ResultSet resultSet = statement.executeQuery()) {
+
                     if (resultSet.next()) {
                         throw new SQLException(
                                 "This repair cannot be deleted because " +
@@ -341,15 +442,17 @@ public class RepairDAO {
                          connection.prepareStatement(deleteSql)) {
 
                 statement.setInt(1, repairId);
+
                 return statement.executeUpdate() > 0;
             }
         });
     }
 
-    // 8. Find repair by ID
+    // 9. Find repair by ID
     public Repair getRepairById(int repairId) throws SQLException {
 
-        String sql = "SELECT * FROM repairs WHERE repair_id=?";
+        String sql =
+                "SELECT * FROM repairs WHERE repair_id=?";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -357,6 +460,7 @@ public class RepairDAO {
             statement.setInt(1, repairId);
 
             try (ResultSet resultSet = statement.executeQuery()) {
+
                 if (resultSet.next()) {
                     return mapRepair(resultSet);
                 }
@@ -366,12 +470,13 @@ public class RepairDAO {
         return null;
     }
 
-    // 9. Get all repairs
+    // 10. Get all repairs
     public List<Repair> getAllRepairs() throws SQLException {
 
         List<Repair> repairs = new ArrayList<>();
 
-        String sql = "SELECT * FROM repairs ORDER BY repair_id DESC";
+        String sql =
+                "SELECT * FROM repairs ORDER BY repair_id DESC";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
@@ -385,14 +490,15 @@ public class RepairDAO {
         return repairs;
     }
 
-    // 10. Get repairs by status
+    // 11. Get repairs by status
     public List<Repair> getRepairsByStatus(String status)
             throws SQLException {
 
         List<Repair> repairs = new ArrayList<>();
 
-        String sql = "SELECT * FROM repairs WHERE status=? " +
-                "ORDER BY repair_id DESC";
+        String sql =
+                "SELECT * FROM repairs WHERE status=? " +
+                        "ORDER BY repair_id DESC";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -400,6 +506,7 @@ public class RepairDAO {
             statement.setString(1, status);
 
             try (ResultSet resultSet = statement.executeQuery()) {
+
                 while (resultSet.next()) {
                     repairs.add(mapRepair(resultSet));
                 }
@@ -409,7 +516,7 @@ public class RepairDAO {
         return repairs;
     }
 
-    // 11. Map database record to Repair object
+    // 12. Map database record to Repair object
     private Repair mapRepair(ResultSet resultSet) throws SQLException {
 
         Repair repair = new Repair();
@@ -431,6 +538,7 @@ public class RepairDAO {
                 resultSet.getString("technician_notes"));
 
         Date receivedDate = resultSet.getDate("received_date");
+
         if (receivedDate != null) {
             repair.setReceivedDate(receivedDate.toLocalDate());
         }
@@ -451,13 +559,14 @@ public class RepairDAO {
         return repair;
     }
 
-    // 12. Transaction helper
+    // 13. Transaction helper
     private <T> T executeTransaction(SqlWork<T> work)
             throws SQLException {
 
         try (Connection connection = DBConnection.getConnection()) {
 
             boolean originalAutoCommit = connection.getAutoCommit();
+
             connection.setAutoCommit(false);
 
             try {
@@ -466,6 +575,7 @@ public class RepairDAO {
                 return result;
 
             } catch (SQLException | RuntimeException e) {
+
                 connection.rollback();
                 throw e;
 

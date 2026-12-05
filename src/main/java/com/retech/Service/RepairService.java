@@ -1,7 +1,10 @@
 package com.retech.Service;
 
 import com.retech.DAO.RepairDAO;
+import com.retech.DAO.InvoiceDAO;
+import com.retech.DAO.PaymentDAO;
 import com.retech.Model.Repair;
+import com.retech.Model.Invoice;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -12,6 +15,8 @@ import java.util.Map;
 public class RepairService {
 
     private final RepairDAO repairDAO = new RepairDAO();
+    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
+    private final PaymentDAO paymentDAO = new PaymentDAO();
 
     private static final List<String> ALLOWED_STATUSES = Arrays.asList(
             "Received",
@@ -82,14 +87,12 @@ public class RepairService {
                     "Repair not found.");
         }
 
-        // Keep the existing status.
         repair.setStatus(existing.getStatus());
-
-        // Do not allow received date to be changed through this update.
         repair.setReceivedDate(existing.getReceivedDate());
 
-        if (repair.getEstimatedCompletionDate()
-                .isBefore(existing.getReceivedDate())) {
+        if (existing.getReceivedDate() != null &&
+                repair.getEstimatedCompletionDate()
+                        .isBefore(existing.getReceivedDate())) {
 
             throw new IllegalArgumentException(
                     "Estimated completion date cannot be before received date.");
@@ -114,7 +117,6 @@ public class RepairService {
                     "Please select a valid repair status.");
         }
 
-        // Cancellation must use the dedicated cancellation method.
         if ("Cancelled".equals(newStatus)) {
             throw new IllegalArgumentException(
                     "Please use the cancel repair operation to cancel this repair.");
@@ -129,6 +131,26 @@ public class RepairService {
 
         validateStatusTransition(
                 existing.getStatus(), newStatus);
+
+        // A repair must be fully paid before collection.
+        if ("Collected".equals(newStatus)) {
+
+            Invoice invoice =
+                    invoiceDAO.getInvoiceByRepairId(repairId);
+
+            if (invoice == null) {
+                throw new IllegalArgumentException(
+                        "An invoice must be generated before collecting this repair.");
+            }
+
+            boolean fullyPaid =
+                    paymentDAO.isInvoicePaid(invoice.getInvoiceId());
+
+            if (!fullyPaid) {
+                throw new IllegalArgumentException(
+                        "This repair cannot be collected until the full invoice amount is paid.");
+            }
+        }
 
         return repairDAO.updateRepairStatus(
                 repairId, newStatus);
@@ -159,8 +181,6 @@ public class RepairService {
                     "A collected repair cannot be cancelled.");
         }
 
-        // DAO performs invoice checking and stock restoration
-        // within a database transaction.
         return repairDAO.cancelRepair(repairId);
     }
 
@@ -189,7 +209,6 @@ public class RepairService {
                     "Cancelled repair records should be retained for history.");
         }
 
-        // DAO checks invoice and allocation history.
         return repairDAO.deleteRepair(repairId);
     }
 
