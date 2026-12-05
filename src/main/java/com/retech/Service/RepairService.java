@@ -1,43 +1,69 @@
 package com.retech.Service;
 
 import com.retech.DAO.RepairDAO;
-import com.retech.DAO.InvoiceDAO;
-import com.retech.DAO.PaymentDAO;
 import com.retech.Model.Repair;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public class RepairService {
 
     private final RepairDAO repairDAO = new RepairDAO();
-    private final InvoiceDAO invoiceDAO = new InvoiceDAO();
-    private final PaymentDAO paymentDAO = new PaymentDAO();
 
-    private static final List<String> REPAIR_STATUSES =
+    // All permitted repair statuses
+    private static final List<String> ALLOWED_STATUSES =
             Arrays.asList(
                     "Received",
                     "Diagnosing",
                     "In Progress",
                     "Ready for Collection",
-                    "Collected"
+                    "Collected",
+                    "Cancelled"
             );
 
-    private static final String CANCELLED = "Cancelled";
+    // Normal repair status transitions
+    private static final Map<String, List<String>> ALLOWED_TRANSITIONS =
+            Map.of(
+                    "Received",
+                    List.of("Diagnosing", "Cancelled"),
+
+                    "Diagnosing",
+                    List.of("In Progress", "Cancelled"),
+
+                    "In Progress",
+                    List.of("Ready for Collection", "Cancelled"),
+
+                    "Ready for Collection",
+                    List.of("Collected", "Cancelled"),
+
+                    "Collected",
+                    List.of(),
+
+                    "Cancelled",
+                    List.of()
+            );
 
     // 1. Register a new repair
     public boolean addRepair(Repair repair) throws SQLException {
 
-        validateRepair(repair);
+        if (repair == null) {
+            throw new IllegalArgumentException(
+                    "Repair information is required."
+            );
+        }
 
+        // Automatically set received date
         if (repair.getReceivedDate() == null) {
             repair.setReceivedDate(LocalDate.now());
         }
 
+        // Every new repair starts with Received status
         repair.setStatus("Received");
 
+        // Generate repair code if not provided
         if (repair.getRepairCode() == null ||
                 repair.getRepairCode().isBlank()) {
 
@@ -46,13 +72,19 @@ public class RepairService {
             );
         }
 
+        validateRepair(repair);
+
         return repairDAO.saveRepair(repair);
     }
 
-    // 2. Update repair details
+    // 2. Update repair details without changing status
     public boolean updateRepair(Repair repair) throws SQLException {
 
-        validateRepair(repair);
+        if (repair == null) {
+            throw new IllegalArgumentException(
+                    "Repair information is required."
+            );
+        }
 
         if (repair.getRepairId() <= 0) {
             throw new IllegalArgumentException(
@@ -65,20 +97,24 @@ public class RepairService {
 
         if (existing == null) {
             throw new IllegalArgumentException(
-                    "Repair record not found."
+                    "Repair not found."
             );
         }
 
-        // Status must only be changed through updateRepairStatus().
+        // Do not allow normal updates to change repair status
         repair.setStatus(existing.getStatus());
+
+        // Preserve original received date
+        repair.setReceivedDate(existing.getReceivedDate());
+
+        validateRepair(repair);
 
         return repairDAO.updateRepair(repair);
     }
 
-    // 3. Enforce repair status sequence
+    // 3. Update repair status
     public boolean updateRepairStatus(
-            int repairId, String newStatus)
-            throws SQLException {
+            int repairId, String status) throws SQLException {
 
         if (repairId <= 0) {
             throw new IllegalArgumentException(
@@ -86,94 +122,41 @@ public class RepairService {
             );
         }
 
-        if (newStatus == null || newStatus.isBlank()) {
+        if (status == null ||
+                !ALLOWED_STATUSES.contains(status)) {
+
             throw new IllegalArgumentException(
-                    "Please select a repair status."
+                    "Please select a valid repair status."
             );
         }
 
-        Repair repair = repairDAO.getRepairById(repairId);
+        // Cancellation must use a separate cancellation process
+        if ("Cancelled".equals(status)) {
 
-        if (repair == null) {
             throw new IllegalArgumentException(
-                    "Repair record not found."
+                    "Please use the Cancel Repair function."
             );
         }
 
-        String currentStatus = repair.getStatus();
+        Repair existing =
+                repairDAO.getRepairById(repairId);
 
-        if (currentStatus == null) {
+        if (existing == null) {
             throw new IllegalArgumentException(
-                    "Current repair status is invalid."
+                    "Repair not found."
             );
         }
 
-        // Cancelled repairs cannot be restarted.
-        if (CANCELLED.equals(currentStatus)) {
-            throw new IllegalArgumentException(
-                    "Cancelled repairs cannot be reopened."
-            );
-        }
+        // Validate the requested status transition
+        validateStatusTransition(
+                existing.getStatus(),
+                status
+        );
 
-        // Collected repairs cannot be changed.
-        if ("Collected".equals(currentStatus)) {
-            throw new IllegalArgumentException(
-                    "Collected repairs cannot be modified."
-            );
-        }
-
-        // Handle cancellation separately.
-        if (CANCELLED.equals(newStatus)) {
-            throw new IllegalArgumentException(
-                    "Use the cancellation process to cancel a repair."
-            );
-        }
-
-        int currentIndex =
-                REPAIR_STATUSES.indexOf(currentStatus);
-
-        int newIndex =
-                REPAIR_STATUSES.indexOf(newStatus);
-
-        if (currentIndex == -1 || newIndex == -1) {
-            throw new IllegalArgumentException(
-                    "Invalid repair status."
-            );
-        }
-
-        // Only allow moving to the next status.
-        if (newIndex != currentIndex + 1) {
-            throw new IllegalArgumentException(
-                    "Invalid status transition. " +
-                            "Repair status must follow this order: " +
-                            "Received > Diagnosing > In Progress > " +
-                            "Ready for Collection > Collected."
-            );
-        }
-
-        // Collection requires a fully paid invoice.
-        if ("Collected".equals(newStatus)) {
-
-            var invoice =
-                    invoiceDAO.getInvoiceByRepairId(repairId);
-
-            if (invoice == null) {
-                throw new IllegalArgumentException(
-                        "An invoice must be generated before collection."
-                );
-            }
-
-            if (!paymentDAO.isInvoicePaid(
-                    invoice.getInvoiceId())) {
-
-                throw new IllegalArgumentException(
-                        "Full payment is required before collecting the device."
-                );
-            }
-        }
-
+        // Update through DAO
         return repairDAO.updateRepairStatus(
-                repairId, newStatus
+                repairId,
+                status
         );
     }
 
@@ -187,10 +170,31 @@ public class RepairService {
             );
         }
 
+        Repair existing =
+                repairDAO.getRepairById(repairId);
+
+        if (existing == null) {
+            throw new IllegalArgumentException(
+                    "Repair not found."
+            );
+        }
+
+        if ("Collected".equals(existing.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Collected repairs cannot be deleted."
+            );
+        }
+
+        if ("Cancelled".equals(existing.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Cancelled repair records should be retained."
+            );
+        }
+
         return repairDAO.deleteRepair(repairId);
     }
 
-    // 5. Find repair
+    // 5. Get repair by ID
     public Repair getRepairById(int repairId)
             throws SQLException {
 
@@ -215,8 +219,7 @@ public class RepairService {
             throws SQLException {
 
         if (status == null ||
-                (!REPAIR_STATUSES.contains(status)
-                        && !CANCELLED.equals(status))) {
+                !ALLOWED_STATUSES.contains(status)) {
 
             throw new IllegalArgumentException(
                     "Please select a valid repair status."
@@ -226,7 +229,7 @@ public class RepairService {
         return repairDAO.getRepairsByStatus(status);
     }
 
-    // 8. Validate repair details
+    // 8. Validate repair information
     private void validateRepair(Repair repair) {
 
         if (repair == null) {
@@ -235,36 +238,42 @@ public class RepairService {
             );
         }
 
+        // Customer validation
         if (repair.getCustomerId() <= 0) {
             throw new IllegalArgumentException(
                     "Please select a valid customer."
             );
         }
 
+        // Device type
         if (isEmpty(repair.getDeviceType())) {
             throw new IllegalArgumentException(
                     "Device type is required."
             );
         }
 
+        // Brand
         if (isEmpty(repair.getBrand())) {
             throw new IllegalArgumentException(
                     "Device brand is required."
             );
         }
 
+        // Model
         if (isEmpty(repair.getModel())) {
             throw new IllegalArgumentException(
                     "Device model is required."
             );
         }
 
+        // Reported fault
         if (isEmpty(repair.getReportedFault())) {
             throw new IllegalArgumentException(
                     "Reported fault is required."
             );
         }
 
+        // Service charge
         if (repair.getServiceCharge() == null ||
                 repair.getServiceCharge().signum() < 0) {
 
@@ -273,23 +282,83 @@ public class RepairService {
             );
         }
 
+        // Received date
+        if (repair.getReceivedDate() == null) {
+            throw new IllegalArgumentException(
+                    "Received date is required."
+            );
+        }
+
+        // Estimated completion date
         if (repair.getEstimatedCompletionDate() == null) {
             throw new IllegalArgumentException(
                     "Please select an estimated completion date."
             );
         }
 
-        if (repair.getReceivedDate() != null &&
-                repair.getEstimatedCompletionDate()
-                        .isBefore(repair.getReceivedDate())) {
+        // Date validation
+        if (repair.getEstimatedCompletionDate()
+                .isBefore(repair.getReceivedDate())) {
 
             throw new IllegalArgumentException(
                     "Estimated completion date cannot be before received date."
             );
         }
+
+        // Status validation
+        if (repair.getStatus() == null ||
+                !ALLOWED_STATUSES.contains(repair.getStatus())) {
+
+            throw new IllegalArgumentException(
+                    "Please select a valid repair status."
+            );
+        }
     }
 
+    // 9. Validate repair status transitions
+    private void validateStatusTransition(
+            String currentStatus,
+            String newStatus) {
+
+        if (currentStatus == null || newStatus == null) {
+            throw new IllegalArgumentException(
+                    "Repair status cannot be empty."
+            );
+        }
+
+        // Allow keeping the same status
+        if (currentStatus.equals(newStatus)) {
+            return;
+        }
+
+        List<String> allowedTransitions =
+                ALLOWED_TRANSITIONS.get(currentStatus);
+
+        if (allowedTransitions == null ||
+                !allowedTransitions.contains(newStatus)) {
+
+            if (allowedTransitions == null ||
+                    allowedTransitions.isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "A repair with status " + currentStatus +
+                                " cannot be changed."
+                );
+            }
+
+            throw new IllegalArgumentException(
+                    "Invalid repair status transition.\n\n" +
+                            "Current status: " + currentStatus +
+                            "\nAllowed next statuses: " +
+                            String.join(", ", allowedTransitions)
+            );
+        }
+    }
+
+    // 10. Check empty values
     private boolean isEmpty(String value) {
-        return value == null || value.trim().isEmpty();
+
+        return value == null ||
+                value.trim().isEmpty();
     }
 }
