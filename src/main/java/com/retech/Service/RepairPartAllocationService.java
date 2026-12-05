@@ -21,64 +21,70 @@ public class RepairPartAllocationService {
         return allocationDAO.allocatePart(allocation);
     }
 
-    // 2. Get allocations for a repair
-    public List<RepairPartAllocation> getAllocationsByRepairId(
-            int repairId) throws SQLException {
+    // 2. Get active allocations for a repair
+    public List<RepairPartAllocation> getAllocationsByRepairId(int repairId)
+            throws SQLException {
 
-        if (repairId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid repair ID.");
-        }
+        validateRepairId(repairId);
 
         return allocationDAO.getAllocationsByRepairId(repairId);
     }
 
-    // 3. Calculate total parts cost
+    // 3. Calculate the total cost of allocated parts
     public BigDecimal getPartsTotal(int repairId)
             throws SQLException {
 
-        if (repairId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid repair ID.");
-        }
+        validateRepairId(repairId);
 
-        return allocationDAO.getPartsTotal(repairId);
+        BigDecimal total = allocationDAO.getPartsTotal(repairId);
+
+        return total != null ? total : BigDecimal.ZERO;
     }
 
-    // 4. Remove allocation and restore stock
+    // 4. Remove a spare part allocation
     public boolean removeAllocation(int allocationId)
             throws SQLException {
 
         if (allocationId <= 0) {
             throw new IllegalArgumentException(
-                    "Invalid allocation ID.");
+                    "Invalid allocation ID."
+            );
         }
 
         return allocationDAO.removeAllocation(allocationId);
     }
 
     // 5. Validate allocation information
-    private void validateAllocation(
-            RepairPartAllocation allocation) {
+    private void validateAllocation(RepairPartAllocation allocation) {
 
         if (allocation == null) {
             throw new IllegalArgumentException(
-                    "Allocation information is required.");
+                    "Allocation information is required."
+            );
         }
 
-        if (allocation.getRepairId() <= 0) {
-            throw new IllegalArgumentException(
-                    "Please select a valid repair.");
-        }
+        validateRepairId(allocation.getRepairId());
 
         if (allocation.getPartId() <= 0) {
             throw new IllegalArgumentException(
-                    "Please select a valid spare part.");
+                    "Please select a valid spare part."
+            );
         }
 
         if (allocation.getQuantity() <= 0) {
             throw new IllegalArgumentException(
-                    "Quantity must be greater than zero.");
+                    "Quantity must be greater than zero."
+            );
+        }
+    }
+
+    // 6. Validate repair ID
+    private void validateRepairId(int repairId) {
+
+        if (repairId <= 0) {
+            throw new IllegalArgumentException(
+                    "Please select a valid repair."
+            );
         }
     }
 }

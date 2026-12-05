@@ -41,71 +41,98 @@ public class RepairPartAllocationController {
     private final ObservableList<RepairPartAllocation> allocationList =
             FXCollections.observableArrayList();
 
+    // 1. Initialize table
     @FXML
     public void initialize() {
 
         allocationIdColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        String.valueOf(data.getValue().getAllocationId())
+                        String.valueOf(
+                                data.getValue().getAllocationId()
+                        )
                 ));
 
         repairIdColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        String.valueOf(data.getValue().getRepairId())
+                        String.valueOf(
+                                data.getValue().getRepairId()
+                        )
                 ));
 
         partIdColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        String.valueOf(data.getValue().getPartId())
+                        String.valueOf(
+                                data.getValue().getPartId()
+                        )
                 ));
 
         quantityColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        String.valueOf(data.getValue().getQuantity())
+                        String.valueOf(
+                                data.getValue().getQuantity()
+                        )
                 ));
 
         unitPriceColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        data.getValue().getRecordedUnitPrice().toString()
+                        formatAmount(
+                                data.getValue().getRecordedUnitPrice()
+                        )
                 ));
 
         lineTotalColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        data.getValue().getLineTotal().toString()
+                        formatAmount(
+                                data.getValue().getLineTotal()
+                        )
                 ));
 
         allocationTable.setItems(allocationList);
+
+        partsTotalLabel.setText("Parts Total: 0.00");
     }
 
+    // 2. Allocate a spare part
     @FXML
     private void handleAllocatePart() {
 
         try {
 
-            int repairId = Integer.parseInt(repairIdField.getText().trim());
-            int partId = Integer.parseInt(partIdField.getText().trim());
-            int quantity = Integer.parseInt(quantityField.getText().trim());
+            int repairId = Integer.parseInt(
+                    repairIdField.getText().trim()
+            );
 
-            RepairPartAllocation allocation = new RepairPartAllocation();
+            int partId = Integer.parseInt(
+                    partIdField.getText().trim()
+            );
+
+            int quantity = Integer.parseInt(
+                    quantityField.getText().trim()
+            );
+
+            RepairPartAllocation allocation =
+                    new RepairPartAllocation();
 
             allocation.setRepairId(repairId);
             allocation.setPartId(partId);
             allocation.setQuantity(quantity);
 
-            boolean success = allocationService.allocatePart(allocation);
+            boolean success =
+                    allocationService.allocatePart(allocation);
 
             if (success) {
 
                 showAlert(
                         Alert.AlertType.INFORMATION,
                         "Success",
-                        "Spare part allocated successfully. Stock has been updated."
+                        "Spare part allocated successfully. " +
+                                "Stock has been updated."
                 );
-
-                loadAllocations();
 
                 quantityField.clear();
                 partIdField.clear();
+
+                loadAllocations();
 
             } else {
 
@@ -121,7 +148,8 @@ public class RepairPartAllocationController {
             showAlert(
                     Alert.AlertType.WARNING,
                     "Invalid Input",
-                    "Please enter valid numeric values for Repair ID, Part ID and Quantity."
+                    "Please enter valid numeric values for " +
+                            "Repair ID, Part ID and Quantity."
             );
 
         } catch (IllegalArgumentException e) {
@@ -142,6 +170,7 @@ public class RepairPartAllocationController {
         }
     }
 
+    // 3. Load allocations
     @FXML
     private void handleLoadAllocations() {
 
@@ -152,16 +181,22 @@ public class RepairPartAllocationController {
 
         try {
 
-            int repairId = Integer.parseInt(repairIdField.getText().trim());
+            int repairId = Integer.parseInt(
+                    repairIdField.getText().trim()
+            );
 
+            // Retrieve active allocations
             allocationList.setAll(
                     allocationService.getAllocationsByRepairId(repairId)
             );
 
+            // Calculate active parts total
             BigDecimal total =
                     allocationService.getPartsTotal(repairId);
 
-            partsTotalLabel.setText("Parts Total: " + total.toPlainString());
+            partsTotalLabel.setText(
+                    "Parts Total: " + formatAmount(total)
+            );
 
         } catch (NumberFormatException e) {
 
@@ -189,6 +224,7 @@ public class RepairPartAllocationController {
         }
     }
 
+    // 4. Remove allocation and restore stock
     @FXML
     private void handleRemoveAllocation() {
 
@@ -226,11 +262,19 @@ public class RepairPartAllocationController {
             } else {
 
                 showAlert(
-                        Alert.AlertType.ERROR,
+                        Alert.AlertType.WARNING,
                         "Operation Failed",
-                        "Unable to remove the selected allocation."
+                        "The selected allocation could not be found."
                 );
             }
+
+        } catch (IllegalArgumentException e) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Validation Error",
+                    e.getMessage()
+            );
 
         } catch (SQLException e) {
 
@@ -242,6 +286,7 @@ public class RepairPartAllocationController {
         }
     }
 
+    // 5. Clear fields
     @FXML
     private void handleClearFields() {
 
@@ -254,6 +299,7 @@ public class RepairPartAllocationController {
         partsTotalLabel.setText("Parts Total: 0.00");
     }
 
+    // 6. Return to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -271,6 +317,20 @@ public class RepairPartAllocationController {
         }
     }
 
+    // 7. Format monetary values safely
+    private String formatAmount(BigDecimal amount) {
+
+        if (amount == null) {
+            return "0.00";
+        }
+
+        return amount.setScale(
+                2,
+                java.math.RoundingMode.HALF_UP
+        ).toPlainString();
+    }
+
+    // 8. Display alert
     private void showAlert(
             Alert.AlertType type,
             String title,
