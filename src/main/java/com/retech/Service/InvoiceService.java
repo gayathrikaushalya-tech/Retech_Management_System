@@ -29,7 +29,7 @@ public class InvoiceService {
                     "Repair not found.");
         }
 
-        // Only Ready for Collection repairs can be invoiced
+        // Validate repair status
         if (!"Ready for Collection".equals(repair.getStatus())) {
             throw new IllegalArgumentException(
                     "An invoice can only be generated when the repair " +
@@ -45,7 +45,15 @@ public class InvoiceService {
                     "An invoice has already been generated for this repair.");
         }
 
-        return invoiceDAO.generateInvoice(repairId);
+        // Generate invoice through DAO
+        boolean generated = invoiceDAO.generateInvoice(repairId);
+
+        if (!generated) {
+            throw new SQLException(
+                    "Unable to generate the invoice.");
+        }
+
+        return true;
     }
 
     // 2. Get invoice by invoice ID
