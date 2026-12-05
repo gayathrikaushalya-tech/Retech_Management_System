@@ -40,22 +40,29 @@ public class RepairService {
     // 1. Register a new repair
     public boolean addRepair(Repair repair) throws SQLException {
 
-        validateRepair(repair);
-
-        LocalDate receivedDate = repair.getReceivedDate();
-
-        if (receivedDate == null) {
-            receivedDate = LocalDate.now();
-            repair.setReceivedDate(receivedDate);
+        if (repair == null) {
+            throw new IllegalArgumentException(
+                    "Repair information is required.");
         }
 
-        if (repair.getEstimatedCompletionDate().isBefore(receivedDate)) {
+        // Assign received date if not provided.
+        if (repair.getReceivedDate() == null) {
+            repair.setReceivedDate(LocalDate.now());
+        }
+
+        validateRepair(repair);
+
+        if (repair.getEstimatedCompletionDate()
+                .isBefore(repair.getReceivedDate())) {
+
             throw new IllegalArgumentException(
                     "Estimated completion date cannot be before received date.");
         }
 
+        // Every new repair starts with Received status.
         repair.setStatus("Received");
 
+        // Generate repair code if not provided.
         if (isEmpty(repair.getRepairCode())) {
             repair.setRepairCode(
                     "REP-" + System.currentTimeMillis());
@@ -77,8 +84,6 @@ public class RepairService {
                     "Invalid repair ID.");
         }
 
-        validateRepair(repair);
-
         Repair existing = repairDAO.getRepairById(
                 repair.getRepairId());
 
@@ -87,8 +92,22 @@ public class RepairService {
                     "Repair not found.");
         }
 
+        // Do not allow editing completed or cancelled repairs.
+        if ("Collected".equals(existing.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Collected repair details cannot be modified.");
+        }
+
+        if ("Cancelled".equals(existing.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Cancelled repair details cannot be modified.");
+        }
+
+        // Preserve original status and received date.
         repair.setStatus(existing.getStatus());
         repair.setReceivedDate(existing.getReceivedDate());
+
+        validateRepair(repair);
 
         if (existing.getReceivedDate() != null &&
                 repair.getEstimatedCompletionDate()
@@ -129,6 +148,7 @@ public class RepairService {
                     "Repair not found.");
         }
 
+        // Check the required repair status sequence.
         validateStatusTransition(
                 existing.getStatus(), newStatus);
 
@@ -282,14 +302,18 @@ public class RepairService {
                     "Service charge must be zero or greater.");
         }
 
+        if (repair.getReceivedDate() == null) {
+            throw new IllegalArgumentException(
+                    "Received date is required.");
+        }
+
         if (repair.getEstimatedCompletionDate() == null) {
             throw new IllegalArgumentException(
                     "Please select an estimated completion date.");
         }
 
-        if (repair.getReceivedDate() != null &&
-                repair.getEstimatedCompletionDate()
-                        .isBefore(repair.getReceivedDate())) {
+        if (repair.getEstimatedCompletionDate()
+                .isBefore(repair.getReceivedDate())) {
 
             throw new IllegalArgumentException(
                     "Estimated completion date cannot be before received date.");
@@ -315,8 +339,10 @@ public class RepairService {
                     "Current repair status is invalid.");
         }
 
+        // A repair cannot be moved to its existing status.
         if (currentStatus.equals(newStatus)) {
-            return;
+            throw new IllegalArgumentException(
+                    "The repair is already in " + currentStatus + " status.");
         }
 
         List<String> allowedStatuses =
