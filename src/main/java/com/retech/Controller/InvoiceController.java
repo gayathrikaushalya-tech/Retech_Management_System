@@ -15,6 +15,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
 
@@ -43,6 +45,7 @@ public class InvoiceController {
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    // 1. Initialize invoice table
     @FXML
     public void initialize() {
 
@@ -53,7 +56,7 @@ public class InvoiceController {
 
         invoiceCodeColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        data.getValue().getInvoiceCode()
+                        safeText(data.getValue().getInvoiceCode())
                 ));
 
         repairIdColumn.setCellValueFactory(data ->
@@ -63,17 +66,17 @@ public class InvoiceController {
 
         partsTotalColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        data.getValue().getPartsTotal().toPlainString()
+                        formatAmount(data.getValue().getPartsTotal())
                 ));
 
         serviceChargeColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        data.getValue().getServiceCharge().toPlainString()
+                        formatAmount(data.getValue().getServiceCharge())
                 ));
 
         grandTotalColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
-                        data.getValue().getGrandTotal().toPlainString()
+                        formatAmount(data.getValue().getGrandTotal())
                 ));
 
         invoiceDateColumn.setCellValueFactory(data ->
@@ -88,14 +91,29 @@ public class InvoiceController {
         loadAllInvoices();
     }
 
+    // 2. Generate a new invoice
     @FXML
     private void handleGenerateInvoice() {
 
         try {
 
+            if (repairIdField.getText() == null
+                    || repairIdField.getText().trim().isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "Please enter a Repair ID."
+                );
+            }
+
             int repairId = Integer.parseInt(
                     repairIdField.getText().trim()
             );
+
+            if (repairId <= 0) {
+                throw new IllegalArgumentException(
+                        "Repair ID must be greater than zero."
+                );
+            }
 
             boolean success = invoiceService.generateInvoice(repairId);
 
@@ -104,14 +122,29 @@ public class InvoiceController {
                 Invoice invoice =
                         invoiceService.getInvoiceByRepairId(repairId);
 
-                showAlert(
-                        Alert.AlertType.INFORMATION,
-                        "Invoice Generated",
-                        "Invoice generated successfully.\nInvoice Code: "
-                                + invoice.getInvoiceCode()
-                );
+                if (invoice == null) {
+
+                    showAlert(
+                            Alert.AlertType.WARNING,
+                            "Invoice Generated",
+                            "The invoice was generated, but its details "
+                                    + "could not be retrieved."
+                    );
+
+                } else {
+
+                    showAlert(
+                            Alert.AlertType.INFORMATION,
+                            "Invoice Generated",
+                            "Invoice generated successfully.\n"
+                                    + "Invoice Code: "
+                                    + safeText(invoice.getInvoiceCode())
+                    );
+                }
 
                 repairIdField.clear();
+                searchField.clear();
+
                 loadAllInvoices();
 
             } else {
@@ -128,7 +161,7 @@ public class InvoiceController {
             showAlert(
                     Alert.AlertType.WARNING,
                     "Invalid Input",
-                    "Please enter a valid Repair ID."
+                    "Please enter a valid numeric Repair ID."
             );
 
         } catch (IllegalArgumentException e) {
@@ -149,14 +182,29 @@ public class InvoiceController {
         }
     }
 
+    // 3. Load invoice using Repair ID
     @FXML
     private void handleLoadInvoiceByRepair() {
 
         try {
 
+            if (repairIdField.getText() == null
+                    || repairIdField.getText().trim().isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "Please enter a Repair ID."
+                );
+            }
+
             int repairId = Integer.parseInt(
                     repairIdField.getText().trim()
             );
+
+            if (repairId <= 0) {
+                throw new IllegalArgumentException(
+                        "Repair ID must be greater than zero."
+                );
+            }
 
             Invoice invoice =
                     invoiceService.getInvoiceByRepairId(repairId);
@@ -169,7 +217,7 @@ public class InvoiceController {
 
                 grandTotalLabel.setText(
                         "Grand Total: "
-                                + invoice.getGrandTotal().toPlainString()
+                                + formatAmount(invoice.getGrandTotal())
                 );
 
             } else {
@@ -183,12 +231,22 @@ public class InvoiceController {
                 );
             }
 
+            invoiceTable.setItems(invoiceList);
+
         } catch (NumberFormatException e) {
 
             showAlert(
                     Alert.AlertType.WARNING,
                     "Invalid Input",
-                    "Please enter a valid Repair ID."
+                    "Please enter a valid numeric Repair ID."
+            );
+
+        } catch (IllegalArgumentException e) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Validation Error",
+                    e.getMessage()
             );
 
         } catch (SQLException e) {
@@ -201,15 +259,19 @@ public class InvoiceController {
         }
     }
 
+    // 4. Search invoices
     @FXML
     private void handleSearch() {
 
-        String keyword = searchField.getText()
-                .trim()
-                .toLowerCase();
+        String keyword = searchField.getText() == null
+                ? ""
+                : searchField.getText().trim().toLowerCase();
 
         if (keyword.isEmpty()) {
-            loadAllInvoices();
+
+            invoiceTable.setItems(invoiceList);
+            updateGrandTotal(invoiceList);
+
             return;
         }
 
@@ -219,8 +281,10 @@ public class InvoiceController {
         for (Invoice invoice : invoiceList) {
 
             if (String.valueOf(invoice.getInvoiceId()).contains(keyword)
-                    || invoice.getInvoiceCode().toLowerCase().contains(keyword)
-                    || String.valueOf(invoice.getRepairId()).contains(keyword)) {
+                    || safeText(invoice.getInvoiceCode())
+                    .toLowerCase().contains(keyword)
+                    || String.valueOf(invoice.getRepairId())
+                    .contains(keyword)) {
 
                 filteredList.add(invoice);
             }
@@ -231,15 +295,17 @@ public class InvoiceController {
         updateGrandTotal(filteredList);
     }
 
+    // 5. Refresh invoice table
     @FXML
     private void handleRefresh() {
 
-        searchField.clear();
         repairIdField.clear();
+        searchField.clear();
 
         loadAllInvoices();
     }
 
+    // 6. Load all invoices
     private void loadAllInvoices() {
 
         try {
@@ -260,21 +326,27 @@ public class InvoiceController {
         }
     }
 
+    // 7. Calculate total invoice value
     private void updateGrandTotal(
             ObservableList<Invoice> invoices
     ) {
 
-        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
 
         for (Invoice invoice : invoices) {
-            total = total.add(invoice.getGrandTotal());
+
+            if (invoice.getGrandTotal() != null) {
+
+                total = total.add(invoice.getGrandTotal());
+            }
         }
 
         grandTotalLabel.setText(
-                "Grand Total: " + total.toPlainString()
+                "Grand Total: " + formatAmount(total)
         );
     }
 
+    // 8. Clear fields and reload invoices
     @FXML
     private void handleClear() {
 
@@ -284,6 +356,7 @@ public class InvoiceController {
         loadAllInvoices();
     }
 
+    // 9. Return to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -301,6 +374,24 @@ public class InvoiceController {
         }
     }
 
+    // 10. Format monetary values safely
+    private String formatAmount(BigDecimal amount) {
+
+        if (amount == null) {
+            amount = BigDecimal.ZERO;
+        }
+
+        return amount.setScale(2, RoundingMode.HALF_UP)
+                .toPlainString();
+    }
+
+    // 11. Handle null text values
+    private String safeText(String value) {
+
+        return value == null ? "" : value;
+    }
+
+    // 12. Display alerts
     private void showAlert(
             Alert.AlertType type,
             String title,

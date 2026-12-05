@@ -51,7 +51,7 @@ public class Main extends Application {
     }
 
     public static void showRepairPartsAllocation() throws IOException {
-        loadPage("/View/repair_parts.fxml", "Repair Parts Allocation");
+        loadPage("/View/repair_part_allocation.fxml", "Repair Parts Allocation");
     }
 
     public static void showInvoiceManagement() throws IOException {

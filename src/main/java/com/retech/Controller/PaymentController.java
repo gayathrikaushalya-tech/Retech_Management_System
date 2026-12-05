@@ -10,6 +10,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -17,8 +18,10 @@ import javafx.scene.control.cell.PropertyValueFactory;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class PaymentController {
 
@@ -44,6 +47,10 @@ public class PaymentController {
     private final ObservableList<Payment> paymentList =
             FXCollections.observableArrayList();
 
+    private static final DateTimeFormatter DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    // 1. Initialize payment screen
     @FXML
     public void initialize() {
 
@@ -52,22 +59,76 @@ public class PaymentController {
         );
 
         paymentIdColumn.setCellValueFactory(
-                new PropertyValueFactory<>("paymentId"));
+                new PropertyValueFactory<>("paymentId")
+        );
 
         invoiceIdColumn.setCellValueFactory(
-                new PropertyValueFactory<>("invoiceId"));
+                new PropertyValueFactory<>("invoiceId")
+        );
 
         amountPaidColumn.setCellValueFactory(
-                new PropertyValueFactory<>("amountPaid"));
+                new PropertyValueFactory<>("amountPaid")
+        );
 
         paymentMethodColumn.setCellValueFactory(
-                new PropertyValueFactory<>("paymentMethod"));
+                new PropertyValueFactory<>("paymentMethod")
+        );
 
         changeAmountColumn.setCellValueFactory(
-                new PropertyValueFactory<>("changeAmount"));
+                new PropertyValueFactory<>("changeAmount")
+        );
 
         paymentDateColumn.setCellValueFactory(
-                new PropertyValueFactory<>("paymentDate"));
+                new PropertyValueFactory<>("paymentDate")
+        );
+
+        // Format monetary values
+        amountPaidColumn.setCellFactory(column ->
+                new TableCell<Payment, BigDecimal>() {
+                    @Override
+                    protected void updateItem(
+                            BigDecimal amount,
+                            boolean empty) {
+
+                        super.updateItem(amount, empty);
+
+                        setText(empty ? null : formatAmount(amount));
+                    }
+                }
+        );
+
+        changeAmountColumn.setCellFactory(column ->
+                new TableCell<Payment, BigDecimal>() {
+                    @Override
+                    protected void updateItem(
+                            BigDecimal amount,
+                            boolean empty) {
+
+                        super.updateItem(amount, empty);
+
+                        setText(empty ? null : formatAmount(amount));
+                    }
+                }
+        );
+
+        // Format payment date
+        paymentDateColumn.setCellFactory(column ->
+                new TableCell<Payment, LocalDateTime>() {
+                    @Override
+                    protected void updateItem(
+                            LocalDateTime date,
+                            boolean empty) {
+
+                        super.updateItem(date, empty);
+
+                        setText(
+                                empty || date == null
+                                        ? ""
+                                        : date.format(DATE_FORMAT)
+                        );
+                    }
+                }
+        );
 
         paymentTable.setItems(paymentList);
 
@@ -79,16 +140,37 @@ public class PaymentController {
 
                     if (newValue != null) {
                         paymentStatusLabel.setText(
-                                "Payment completed"
+                                "Payment record selected"
+                        );
+                    } else if (paymentList.isEmpty()) {
+                        paymentStatusLabel.setText(
+                                "No payment found"
                         );
                     }
                 });
     }
 
+    // 2. Process customer payment
     @FXML
     private void handleProcessPayment() {
 
         try {
+
+            if (invoiceIdField.getText() == null
+                    || invoiceIdField.getText().trim().isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "Please enter an invoice ID."
+                );
+            }
+
+            if (amountPaidField.getText() == null
+                    || amountPaidField.getText().trim().isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "Please enter the payment amount."
+                );
+            }
 
             int invoiceId = Integer.parseInt(
                     invoiceIdField.getText().trim()
@@ -103,7 +185,7 @@ public class PaymentController {
 
             if (invoiceId <= 0) {
                 throw new IllegalArgumentException(
-                        "Please enter a valid invoice ID."
+                        "Invoice ID must be greater than zero."
                 );
             }
 
@@ -113,9 +195,12 @@ public class PaymentController {
                 );
             }
 
-            if (paymentMethod == null) {
+            if (paymentMethod == null
+                    || (!paymentMethod.equals("Cash")
+                    && !paymentMethod.equals("Card"))) {
+
                 throw new IllegalArgumentException(
-                        "Please select a payment method."
+                        "Please select Cash or Card as the payment method."
                 );
             }
 
@@ -155,7 +240,7 @@ public class PaymentController {
 
             showAlert(
                     Alert.AlertType.WARNING,
-                    "Please enter a valid invoice ID and payment amount."
+                    "Please enter a valid numeric invoice ID and payment amount."
             );
 
         } catch (IllegalArgumentException e) {
@@ -174,6 +259,7 @@ public class PaymentController {
         }
     }
 
+    // 3. Load payment record using invoice ID
     private void loadPaymentByInvoiceId(int invoiceId) {
 
         try {
@@ -203,10 +289,17 @@ public class PaymentController {
         }
     }
 
+    // 4. Refresh payment record
     @FXML
     private void handleRefresh() {
 
         try {
+
+            if (invoiceIdField.getText() == null
+                    || invoiceIdField.getText().trim().isEmpty()) {
+
+                throw new NumberFormatException();
+            }
 
             int invoiceId = Integer.parseInt(
                     invoiceIdField.getText().trim()
@@ -227,6 +320,7 @@ public class PaymentController {
         }
     }
 
+    // 5. Clear payment fields and table
     @FXML
     private void handleClearFields() {
 
@@ -234,17 +328,22 @@ public class PaymentController {
 
         paymentList.clear();
 
+        paymentTable.getSelectionModel().clearSelection();
+
         paymentStatusLabel.setText("No payment selected");
     }
 
+    // 6. Clear input fields
     private void clearPaymentFields() {
 
         invoiceIdField.clear();
         amountPaidField.clear();
 
-        paymentMethodComboBox.getSelectionModel().clearSelection();
+        paymentMethodComboBox.getSelectionModel()
+                .clearSelection();
     }
 
+    // 7. Return to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -261,6 +360,18 @@ public class PaymentController {
         }
     }
 
+    // 8. Format monetary values
+    private String formatAmount(BigDecimal amount) {
+
+        if (amount == null) {
+            amount = BigDecimal.ZERO;
+        }
+
+        return amount.setScale(2, RoundingMode.HALF_UP)
+                .toPlainString();
+    }
+
+    // 9. Display alerts
     private void showAlert(
             Alert.AlertType type,
             String message) {
