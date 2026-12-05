@@ -1,16 +1,23 @@
 package com.retech.Controller;
 
 import com.retech.Main;
+import com.retech.Model.Repair;
 import com.retech.Service.CustomerService;
 import com.retech.Service.RepairService;
 import com.retech.Service.SparePartService;
+import com.retech.Service.PaymentService;
 
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Locale;
 
 public class DashboardController {
 
@@ -26,6 +33,15 @@ public class DashboardController {
     @FXML
     private Label lowStockLabel;
 
+    @FXML
+    private Label readyRepairsLabel;
+
+    @FXML
+    private Label dailyRevenueLabel;
+
+    @FXML
+    private ListView<String> recentRepairsListView;
+
     private final CustomerService customerService =
             new CustomerService();
 
@@ -34,6 +50,9 @@ public class DashboardController {
 
     private final SparePartService sparePartService =
             new SparePartService();
+
+    private final PaymentService paymentService =
+            new PaymentService();
 
     @FXML
     public void initialize() {
@@ -48,7 +67,8 @@ public class DashboardController {
             int totalCustomers =
                     customerService.getAllCustomers().size();
 
-            var repairs = repairService.getAllRepairs();
+            List<Repair> repairs =
+                    repairService.getAllRepairs();
 
             int totalRepairs = repairs.size();
 
@@ -60,6 +80,15 @@ public class DashboardController {
 
             int lowStockParts =
                     sparePartService.getLowStockParts().size();
+
+            int readyRepairs =
+                    repairService.getReadyForCollectionCount();
+
+            BigDecimal dailyRevenue =
+                    paymentService.getDailyRevenue();
+
+            List<Repair> recentRepairs =
+                    repairService.getRecentRepairs();
 
             if (totalCustomersLabel != null) {
                 totalCustomersLabel.setText(
@@ -79,6 +108,49 @@ public class DashboardController {
             if (lowStockLabel != null) {
                 lowStockLabel.setText(
                         String.valueOf(lowStockParts));
+            }
+
+            if (readyRepairsLabel != null) {
+                readyRepairsLabel.setText(
+                        String.valueOf(readyRepairs));
+            }
+
+            if (dailyRevenueLabel != null) {
+                if (dailyRevenue == null) {
+                    dailyRevenue = BigDecimal.ZERO;
+                }
+
+                dailyRevenueLabel.setText(
+                        String.format(
+                                Locale.US,
+                                "LKR %,.2f",
+                                dailyRevenue
+                        )
+                );
+            }
+
+            if (recentRepairsListView != null) {
+
+                var recentRepairItems =
+                        FXCollections.<String>observableArrayList();
+
+                for (Repair repair : recentRepairs) {
+
+                    String repairDetails =
+                            repair.getRepairCode()
+                                    + " | "
+                                    + repair.getDeviceType()
+                                    + " "
+                                    + repair.getBrand()
+                                    + " "
+                                    + repair.getModel()
+                                    + " | "
+                                    + repair.getStatus();
+
+                    recentRepairItems.add(repairDetails);
+                }
+
+                recentRepairsListView.setItems(recentRepairItems);
             }
 
         } catch (SQLException e) {

@@ -543,6 +543,53 @@ public class RepairDAO {
 
         return repairs;
     }
+    // 9. Get the number of repairs ready for collection
+    public int getReadyForCollectionCount() throws SQLException {
+
+        String sql =
+                "SELECT COUNT(*) AS ready_count " +
+                        "FROM repairs " +
+                        "WHERE status = 'Ready for Collection'";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            if (resultSet.next()) {
+                return resultSet.getInt("ready_count");
+            }
+        }
+
+        return 0;
+    }
+
+    // 10. Get the five most recent repairs
+    public List<Repair> getRecentRepairs() throws SQLException {
+
+        List<Repair> repairs = new ArrayList<>();
+
+        String sql =
+                "SELECT repair_id, repair_code, customer_id, device_type, " +
+                        "brand, model, serial_number, reported_fault, diagnosis, " +
+                        "technician, technician_notes, received_date, " +
+                        "estimated_completion_date, service_charge, status " +
+                        "FROM repairs " +
+                        "ORDER BY repair_id DESC " +
+                        "LIMIT 5";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                repairs.add(mapRepair(resultSet));
+            }
+        }
+
+        return repairs;
+    }
 
     // 9. Restore stock for active allocations during cancellation
     private void restoreAllocatedStock(

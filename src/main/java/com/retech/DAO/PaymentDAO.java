@@ -1,5 +1,6 @@
 package com.retech.DAO;
 
+import java.math.BigDecimal;
 import com.retech.Model.Payment;
 import com.retech.Util.DBConnection;
 
@@ -283,5 +284,31 @@ public class PaymentDAO {
                 return actualPaid.compareTo(grandTotal) >= 0;
             }
         }
+    }
+    // 4. Calculate today's actual revenue
+    public BigDecimal getDailyRevenue() throws SQLException {
+
+        String sql =
+                "SELECT COALESCE(SUM(amount_paid - change_amount), 0) " +
+                        "AS daily_revenue " +
+                        "FROM payments " +
+                        "WHERE DATE(payment_date) = CURDATE()";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            if (resultSet.next()) {
+                BigDecimal revenue =
+                        resultSet.getBigDecimal("daily_revenue");
+
+                return revenue != null
+                        ? revenue
+                        : BigDecimal.ZERO;
+            }
+        }
+
+        return BigDecimal.ZERO;
     }
 }

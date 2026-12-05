@@ -1,5 +1,6 @@
 package com.retech.Service;
 
+import java.math.BigDecimal;
 import com.retech.DAO.PaymentDAO;
 import com.retech.Model.Payment;
 
@@ -69,5 +70,9 @@ public class PaymentService {
         }
 
         return paymentDAO.isInvoicePaid(invoiceId);
+    }
+    // Get today's actual payment revenue
+    public BigDecimal getDailyRevenue() throws SQLException {
+        return paymentDAO.getDailyRevenue();
     }
 }

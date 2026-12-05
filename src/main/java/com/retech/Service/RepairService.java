@@ -261,6 +261,15 @@ public class RepairService {
 
         return repairDAO.getRepairsByStatus(status);
     }
+    // 9. Get the number of repairs ready for collection
+    public int getReadyForCollectionCount() throws SQLException {
+        return repairDAO.getReadyForCollectionCount();
+    }
+
+    // 10. Get the five most recent repairs
+    public List<Repair> getRecentRepairs() throws SQLException {
+        return repairDAO.getRecentRepairs();
+    }
 
     // 9. Validate repair details
     private void validateRepair(Repair repair) {
