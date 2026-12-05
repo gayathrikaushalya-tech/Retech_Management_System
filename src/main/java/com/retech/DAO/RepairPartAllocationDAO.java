@@ -52,11 +52,12 @@ public class RepairPartAllocationDAO {
 
         try (Connection connection = DBConnection.getConnection()) {
 
+            boolean originalAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
 
             try {
 
-                // Check repair status
+                // Lock and check repair status
                 try (PreparedStatement statement =
                              connection.prepareStatement(repairSQL)) {
 
@@ -81,10 +82,10 @@ public class RepairPartAllocationDAO {
                     }
                 }
 
-                // Check available stock and lock spare part
                 int availableStock;
                 BigDecimal unitPrice;
 
+                // Lock spare part and retrieve current stock and price
                 try (PreparedStatement statement =
                              connection.prepareStatement(stockSQL)) {
 
@@ -105,6 +106,11 @@ public class RepairPartAllocationDAO {
                     }
                 }
 
+                if (availableStock < 0) {
+                    throw new SQLException(
+                            "Invalid spare part stock quantity.");
+                }
+
                 if (unitPrice == null || unitPrice.signum() < 0) {
                     throw new SQLException(
                             "Invalid spare part unit price.");
@@ -116,12 +122,13 @@ public class RepairPartAllocationDAO {
                                     "Available quantity: " + availableStock);
                 }
 
+                // Calculate allocation cost using recorded unit price
                 BigDecimal lineTotal =
                         unitPrice.multiply(
                                 BigDecimal.valueOf(
                                         allocation.getQuantity()));
 
-                // Insert allocation
+                // Insert allocation record
                 try (PreparedStatement statement =
                              connection.prepareStatement(insertSQL)) {
 
@@ -155,11 +162,17 @@ public class RepairPartAllocationDAO {
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                connection.rollback();
+
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackException) {
+                    e.addSuppressed(rollbackException);
+                }
+
                 throw e;
 
             } finally {
-                connection.setAutoCommit(true);
+                connection.setAutoCommit(originalAutoCommit);
             }
         }
     }
@@ -167,6 +180,10 @@ public class RepairPartAllocationDAO {
     // 2. Get active parts allocated to a repair
     public List<RepairPartAllocation> getAllocationsByRepairId(
             int repairId) throws SQLException {
+
+        if (repairId <= 0) {
+            throw new IllegalArgumentException("Invalid repair ID.");
+        }
 
         List<RepairPartAllocation> allocations = new ArrayList<>();
 
@@ -184,7 +201,6 @@ public class RepairPartAllocationDAO {
             try (ResultSet resultSet = statement.executeQuery()) {
 
                 while (resultSet.next()) {
-
                     allocations.add(mapAllocation(resultSet));
                 }
             }
@@ -196,6 +212,10 @@ public class RepairPartAllocationDAO {
     // 3. Calculate active spare part cost for a repair
     public BigDecimal getPartsTotal(int repairId)
             throws SQLException {
+
+        if (repairId <= 0) {
+            throw new IllegalArgumentException("Invalid repair ID.");
+        }
 
         String sql =
                 "SELECT COALESCE(SUM(line_total), 0) AS parts_total " +
@@ -211,7 +231,10 @@ public class RepairPartAllocationDAO {
             try (ResultSet resultSet = statement.executeQuery()) {
 
                 if (resultSet.next()) {
-                    return resultSet.getBigDecimal("parts_total");
+                    BigDecimal total =
+                            resultSet.getBigDecimal("parts_total");
+
+                    return total == null ? BigDecimal.ZERO : total;
                 }
             }
         }
@@ -220,7 +243,7 @@ public class RepairPartAllocationDAO {
     }
 
     // 4. Remove an allocation and restore stock
-    // The allocation record is retained for history.
+    // Allocation history is retained.
     public boolean removeAllocation(int allocationId)
             throws SQLException {
 
@@ -229,8 +252,18 @@ public class RepairPartAllocationDAO {
                     "Invalid allocation ID.");
         }
 
-        String findSQL =
-                "SELECT part_id, quantity, stock_restored " +
+        String findRepairSQL =
+                "SELECT repair_id FROM repair_part_allocations " +
+                        "WHERE allocation_id=?";
+
+        String lockRepairSQL =
+                "SELECT status FROM repairs WHERE repair_id=? FOR UPDATE";
+
+        String checkInvoiceSQL =
+                "SELECT invoice_id FROM invoices WHERE repair_id=?";
+
+        String findAllocationSQL =
+                "SELECT repair_id, part_id, quantity, stock_restored " +
                         "FROM repair_part_allocations " +
                         "WHERE allocation_id=? FOR UPDATE";
 
@@ -245,17 +278,16 @@ public class RepairPartAllocationDAO {
 
         try (Connection connection = DBConnection.getConnection()) {
 
+            boolean originalAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
 
             try {
 
-                int partId;
-                int quantity;
-                boolean alreadyRestored;
+                int repairId;
 
-                // Lock and retrieve allocation
+                // Find the repair associated with this allocation
                 try (PreparedStatement statement =
-                             connection.prepareStatement(findSQL)) {
+                             connection.prepareStatement(findRepairSQL)) {
 
                     statement.setInt(1, allocationId);
 
@@ -264,6 +296,76 @@ public class RepairPartAllocationDAO {
                         if (!resultSet.next()) {
                             connection.rollback();
                             return false;
+                        }
+
+                        repairId = resultSet.getInt("repair_id");
+                    }
+                }
+
+                // Lock the repair first to coordinate with invoice generation
+                try (PreparedStatement statement =
+                             connection.prepareStatement(lockRepairSQL)) {
+
+                    statement.setInt(1, repairId);
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (!resultSet.next()) {
+                            throw new SQLException("Repair not found.");
+                        }
+
+                        String status = resultSet.getString("status");
+
+                        if (!"Received".equals(status) &&
+                                !"Diagnosing".equals(status) &&
+                                !"In Progress".equals(status)) {
+
+                            throw new SQLException(
+                                    "Allocations can only be removed " +
+                                            "while the repair is being processed.");
+                        }
+                    }
+                }
+
+                // Do not change allocations after invoice generation
+                try (PreparedStatement statement =
+                             connection.prepareStatement(checkInvoiceSQL)) {
+
+                    statement.setInt(1, repairId);
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (resultSet.next()) {
+                            throw new SQLException(
+                                    "Cannot remove an allocation after " +
+                                            "an invoice has been generated.");
+                        }
+                    }
+                }
+
+                int partId;
+                int quantity;
+                boolean alreadyRestored;
+
+                // Lock allocation record
+                try (PreparedStatement statement =
+                             connection.prepareStatement(findAllocationSQL)) {
+
+                    statement.setInt(1, allocationId);
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        if (!resultSet.next()) {
+                            throw new SQLException(
+                                    "Allocation not found.");
+                        }
+
+                        int allocationRepairId =
+                                resultSet.getInt("repair_id");
+
+                        if (allocationRepairId != repairId) {
+                            throw new SQLException(
+                                    "Allocation repair information changed.");
                         }
 
                         partId = resultSet.getInt("part_id");
@@ -284,7 +386,7 @@ public class RepairPartAllocationDAO {
                             "Invalid allocation quantity.");
                 }
 
-                // Restore spare part stock
+                // Restore stock
                 try (PreparedStatement statement =
                              connection.prepareStatement(restoreStockSQL)) {
 
@@ -297,7 +399,7 @@ public class RepairPartAllocationDAO {
                     }
                 }
 
-                // Mark allocation as restored instead of deleting it
+                // Retain allocation history
                 try (PreparedStatement statement =
                              connection.prepareStatement(markRestoredSQL)) {
 
@@ -313,11 +415,17 @@ public class RepairPartAllocationDAO {
                 return true;
 
             } catch (SQLException | RuntimeException e) {
-                connection.rollback();
+
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackException) {
+                    e.addSuppressed(rollbackException);
+                }
+
                 throw e;
 
             } finally {
-                connection.setAutoCommit(true);
+                connection.setAutoCommit(originalAutoCommit);
             }
         }
     }
