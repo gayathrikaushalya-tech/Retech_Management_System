@@ -14,12 +14,17 @@ public class Payment {
     private String paymentMethod;
     private LocalDateTime paymentDate;
 
+    // Default constructor
     public Payment() {
     }
 
-    public Payment(int paymentId, int invoiceId,
-                   BigDecimal amountPaid, BigDecimal changeAmount,
-                   String paymentMethod, LocalDateTime paymentDate) {
+    // Parameterized constructor
+    public Payment(int paymentId,
+                   int invoiceId,
+                   BigDecimal amountPaid,
+                   BigDecimal changeAmount,
+                   String paymentMethod,
+                   LocalDateTime paymentDate) {
 
         this.paymentId = paymentId;
         this.invoiceId = invoiceId;
@@ -28,6 +33,8 @@ public class Payment {
         this.paymentMethod = paymentMethod;
         this.paymentDate = paymentDate;
     }
+
+    // Getters and Setters
 
     public int getPaymentId() {
         return paymentId;
