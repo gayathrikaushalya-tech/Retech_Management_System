@@ -1,6 +1,7 @@
 package com.retech.Controller;
 
 import com.retech.Main;
+import com.retech.DAO.PaymentDAO;
 import com.retech.Model.Customer;
 import com.retech.Model.Repair;
 import com.retech.Model.SparePart;
@@ -8,15 +9,19 @@ import com.retech.Service.CustomerService;
 import com.retech.Service.RepairService;
 import com.retech.Service.SparePartService;
 
-import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Side;
 import javafx.scene.chart.BarChart;
+import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.util.StringConverter;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -40,6 +45,21 @@ public class ReportsController {
     private Label lowStockLabel;
 
     @FXML
+    private Label dateRangeRepairsLabel;
+
+    @FXML
+    private Label collectedRepairsLabel;
+
+    @FXML
+    private Label revenueLabel;
+
+    @FXML
+    private DatePicker startDatePicker;
+
+    @FXML
+    private DatePicker endDatePicker;
+
+    @FXML
     private PieChart statusPieChart;
 
     @FXML
@@ -54,15 +74,65 @@ public class ReportsController {
     private final SparePartService sparePartService =
             new SparePartService();
 
+    private final PaymentDAO paymentDAO =
+            new PaymentDAO();
+
+    private List<Repair> allRepairs;
+
     @FXML
     public void initialize() {
 
+        // Configure chart animations and minimum sizes
         statusPieChart.setAnimated(false);
         monthlyRepairBarChart.setAnimated(false);
+
+        statusPieChart.setLabelsVisible(false);
+        statusPieChart.setLegendVisible(true);
+        statusPieChart.setLegendSide(Side.BOTTOM);
+        statusPieChart.setMinHeight(320);
+        statusPieChart.setPrefHeight(350);
+
+        monthlyRepairBarChart.setMinHeight(320);
+        monthlyRepairBarChart.setPrefHeight(350);
+
+        // Configure whole-number Y-axis values
+        NumberAxis yAxis =
+                (NumberAxis) monthlyRepairBarChart.getYAxis();
+
+        yAxis.setForceZeroInRange(true);
+        yAxis.setTickUnit(1);
+        yAxis.setMinorTickVisible(false);
+
+        yAxis.setTickLabelFormatter(
+                new StringConverter<Number>() {
+
+                    @Override
+                    public String toString(Number number) {
+
+                        return number.doubleValue() % 1 == 0
+                                ? String.valueOf(number.intValue())
+                                : "";
+                    }
+
+                    @Override
+                    public Number fromString(String string) {
+
+                        return Double.valueOf(string);
+                    }
+                });
+
+        // Default reporting period: first day of this month to today
+        LocalDate today = LocalDate.now();
+
+        startDatePicker.setValue(
+                today.withDayOfMonth(1));
+
+        endDatePicker.setValue(today);
 
         loadReports();
     }
 
+    // Load all report information
     private void loadReports() {
 
         try {
@@ -70,44 +140,37 @@ public class ReportsController {
             List<Customer> customers =
                     customerService.getAllCustomers();
 
-            List<Repair> repairs =
+            allRepairs =
                     repairService.getAllRepairs();
 
             List<SparePart> lowStockParts =
                     sparePartService.getLowStockParts();
 
-            // Update dashboard statistics
             totalCustomersLabel.setText(
-                    String.valueOf(customers.size())
-            );
+                    String.valueOf(customers.size()));
 
             totalRepairsLabel.setText(
-                    String.valueOf(repairs.size())
-            );
+                    String.valueOf(allRepairs.size()));
 
-            long pendingRepairs = repairs.stream()
+            long pendingRepairs = allRepairs.stream()
                     .filter(repair -> repair.getStatus() != null)
                     .filter(repair ->
                             !"Collected".equalsIgnoreCase(
-                                    repair.getStatus()
-                            )
+                                    repair.getStatus())
                                     && !"Cancelled".equalsIgnoreCase(
-                                    repair.getStatus()
-                            )
-                    )
+                                    repair.getStatus()))
                     .count();
 
             pendingRepairsLabel.setText(
-                    String.valueOf(pendingRepairs)
-            );
+                    String.valueOf(pendingRepairs));
 
             lowStockLabel.setText(
-                    String.valueOf(lowStockParts.size())
-            );
+                    String.valueOf(lowStockParts.size()));
 
-            // Update charts
-            loadRepairStatusChart(repairs);
-            loadMonthlyRepairChart(repairs);
+            loadRepairStatusChart(allRepairs);
+            loadMonthlyRepairChart(allRepairs);
+
+            applyDateFilter();
 
         } catch (SQLException e) {
 
@@ -117,8 +180,7 @@ public class ReportsController {
                     Alert.AlertType.ERROR,
                     "Database Error",
                     "Unable to load reports. Please check your database connection.\n\n"
-                            + e.getMessage()
-            );
+                            + e.getMessage());
 
         } catch (Exception e) {
 
@@ -128,12 +190,134 @@ public class ReportsController {
                     Alert.AlertType.ERROR,
                     "Reports Error",
                     "An unexpected error occurred while loading reports.\n\n"
-                            + e.getMessage()
-            );
+                            + e.getMessage());
         }
     }
 
-    private void loadRepairStatusChart(List<Repair> repairs) {
+    // Apply selected date range
+    @FXML
+    private void handleApplyDateFilter() {
+
+        applyDateFilter();
+    }
+
+    private void applyDateFilter() {
+
+        if (allRepairs == null) {
+            return;
+        }
+
+        LocalDate startDate =
+                startDatePicker.getValue();
+
+        LocalDate endDate =
+                endDatePicker.getValue();
+
+        if (startDate == null || endDate == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Date Required",
+                    "Please select both a start date and an end date.");
+
+            return;
+        }
+
+        if (startDate.isAfter(endDate)) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Invalid Date Range",
+                    "The start date cannot be later than the end date.");
+
+            return;
+        }
+
+        try {
+
+            // Count repairs received during selected period
+            long receivedCount = allRepairs.stream()
+                    .filter(repair ->
+                            repair.getReceivedDate() != null)
+                    .filter(repair -> {
+                        LocalDate receivedDate =
+                                repair.getReceivedDate();
+
+                        return !receivedDate.isBefore(startDate)
+                                && !receivedDate.isAfter(endDate);
+                    })
+                    .count();
+
+            // Count repairs currently marked Collected
+            // that were received during selected period
+            long collectedCount = allRepairs.stream()
+                    .filter(repair ->
+                            repair.getReceivedDate() != null)
+                    .filter(repair ->
+                            "Collected".equalsIgnoreCase(
+                                    repair.getStatus()))
+                    .filter(repair -> {
+                        LocalDate receivedDate =
+                                repair.getReceivedDate();
+
+                        return !receivedDate.isBefore(startDate)
+                                && !receivedDate.isAfter(endDate);
+                    })
+                    .count();
+
+            // Calculate actual payments received during period
+            BigDecimal revenue =
+                    paymentDAO.getRevenueBetweenDates(
+                            startDate, endDate);
+
+            dateRangeRepairsLabel.setText(
+                    String.valueOf(receivedCount));
+
+            collectedRepairsLabel.setText(
+                    String.valueOf(collectedCount));
+
+            revenueLabel.setText(
+                    "LKR " + revenue.toPlainString());
+
+        } catch (SQLException e) {
+
+            e.printStackTrace();
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Revenue Report Error",
+                    "Unable to calculate revenue for the selected period.\n\n"
+                            + e.getMessage());
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Report Error",
+                    "Unable to apply the selected date range.\n\n"
+                            + e.getMessage());
+        }
+    }
+
+    // Reset date filters to current month
+    @FXML
+    private void handleClearDateFilter() {
+
+        LocalDate today = LocalDate.now();
+
+        startDatePicker.setValue(
+                today.withDayOfMonth(1));
+
+        endDatePicker.setValue(today);
+
+        applyDateFilter();
+    }
+
+    // Repair status pie chart
+    private void loadRepairStatusChart(
+            List<Repair> repairs) {
 
         Map<String, Integer> statusCounts =
                 new LinkedHashMap<>();
@@ -148,8 +332,7 @@ public class ReportsController {
 
             statusCounts.put(
                     status,
-                    statusCounts.getOrDefault(status, 0) + 1
-            );
+                    statusCounts.getOrDefault(status, 0) + 1);
         }
 
         statusPieChart.getData().clear();
@@ -157,21 +340,25 @@ public class ReportsController {
         for (Map.Entry<String, Integer> entry :
                 statusCounts.entrySet()) {
 
-            PieChart.Data data = new PieChart.Data(
-                    entry.getKey(),
-                    entry.getValue()
-            );
+            PieChart.Data data =
+                    new PieChart.Data(
+                            entry.getKey()
+                                    + " (" + entry.getValue() + ")",
+                            entry.getValue());
 
             statusPieChart.getData().add(data);
         }
 
-        statusPieChart.setTitle("Repairs by Status");
-
-        statusPieChart.setLabelsVisible(true);
+        statusPieChart.setTitle(null);
+        statusPieChart.setLabelsVisible(false);
         statusPieChart.setLegendVisible(true);
+        statusPieChart.setLegendSide(Side.BOTTOM);
+        statusPieChart.setStartAngle(90);
     }
 
-    private void loadMonthlyRepairChart(List<Repair> repairs) {
+    // Monthly repair bar chart
+    private void loadMonthlyRepairChart(
+            List<Repair> repairs) {
 
         monthlyRepairBarChart.getData().clear();
 
@@ -183,8 +370,7 @@ public class ReportsController {
         DateTimeFormatter formatter =
                 DateTimeFormatter.ofPattern("MMM yyyy");
 
-        YearMonth currentMonth =
-                YearMonth.now();
+        YearMonth currentMonth = YearMonth.now();
 
         // Current month and previous five months
         for (int i = 5; i >= 0; i--) {
@@ -209,24 +395,22 @@ public class ReportsController {
             series.getData().add(
                     new XYChart.Data<>(
                             month.format(formatter),
-                            repairCount
-                    )
-            );
+                            repairCount));
         }
 
         monthlyRepairBarChart.getData().add(series);
 
-        monthlyRepairBarChart.setTitle(
-                "Repairs Received During the Last Six Months"
-        );
+        monthlyRepairBarChart.setTitle(null);
     }
 
+    // Refresh all reports
     @FXML
     private void handleRefresh() {
 
         loadReports();
     }
 
+    // Return to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -242,11 +426,11 @@ public class ReportsController {
                     Alert.AlertType.ERROR,
                     "Navigation Error",
                     "Unable to return to the dashboard.\n\n"
-                            + e.getMessage()
-            );
+                            + e.getMessage());
         }
     }
 
+    // Display alert messages
     private void showAlert(
             Alert.AlertType type,
             String title,

@@ -6,6 +6,7 @@ import com.retech.Model.Invoice;
 
 import java.math.BigDecimal;
 import java.sql.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -333,12 +334,8 @@ public class RepairDAO {
                         "A collected repair cannot be cancelled.");
             }
 
-            // Enforce the allowed status transition.
-            // Cancellation is allowed only from Received,
-            // Diagnosing, or In Progress.
             validateStatusTransition(currentStatus, "Cancelled");
 
-            // Prevent cancellation after invoice generation
             try (PreparedStatement statement =
                          connection.prepareStatement(checkInvoiceSQL)) {
 
@@ -353,10 +350,8 @@ public class RepairDAO {
                 }
             }
 
-            // Restore all active allocated spare parts
             restoreAllocatedStock(connection, repairId);
 
-            // Update repair status
             try (PreparedStatement statement =
                          connection.prepareStatement(updateStatusSQL)) {
 
@@ -373,7 +368,6 @@ public class RepairDAO {
     }
 
     // 5. Delete a repair
-    // Repairs with invoice or allocation history cannot be deleted.
     public boolean deleteRepair(int repairId) throws SQLException {
 
         if (repairId <= 0) {
@@ -406,7 +400,6 @@ public class RepairDAO {
                         "Cancelled repairs cannot be deleted.");
             }
 
-            // Check invoice history
             try (PreparedStatement statement =
                          connection.prepareStatement(invoiceSQL)) {
 
@@ -421,7 +414,6 @@ public class RepairDAO {
                 }
             }
 
-            // Check allocation history
             try (PreparedStatement statement =
                          connection.prepareStatement(allocationSQL)) {
 
@@ -543,6 +535,7 @@ public class RepairDAO {
 
         return repairs;
     }
+
     // 9. Get the number of repairs ready for collection
     public int getReadyForCollectionCount() throws SQLException {
 
@@ -591,7 +584,87 @@ public class RepairDAO {
         return repairs;
     }
 
-    // 9. Restore stock for active allocations during cancellation
+    // 11. Count repairs received between two dates (inclusive)
+    public int getRepairsReceivedBetweenDates(
+            LocalDate startDate,
+            LocalDate endDate) throws SQLException {
+
+        validateDateRange(startDate, endDate);
+
+        String sql =
+                "SELECT COUNT(*) AS repair_count " +
+                        "FROM repairs " +
+                        "WHERE received_date >= ? " +
+                        "AND received_date < ?";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setDate(1, Date.valueOf(startDate));
+            statement.setDate(2, Date.valueOf(endDate.plusDays(1)));
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return resultSet.getInt("repair_count");
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    // 12. Count repairs received during the period
+    // that currently have Collected status.
+    public int getCollectedRepairsBetweenDates(
+            LocalDate startDate,
+            LocalDate endDate) throws SQLException {
+
+        validateDateRange(startDate, endDate);
+
+        String sql =
+                "SELECT COUNT(*) AS collected_count " +
+                        "FROM repairs " +
+                        "WHERE status = 'Collected' " +
+                        "AND received_date >= ? " +
+                        "AND received_date < ?";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setDate(1, Date.valueOf(startDate));
+            statement.setDate(2, Date.valueOf(endDate.plusDays(1)));
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return resultSet.getInt("collected_count");
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    // 13. Validate a reporting date range
+    private void validateDateRange(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException(
+                    "Start date and end date are required.");
+        }
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException(
+                    "Start date cannot be later than end date.");
+        }
+    }
+
+    // 14. Restore stock for active allocations during cancellation
     private void restoreAllocatedStock(
             Connection connection, int repairId) throws SQLException {
 
@@ -635,7 +708,6 @@ public class RepairDAO {
                                 "Invalid allocation quantity.");
                     }
 
-                    // Restore spare part stock
                     try (PreparedStatement restoreStatement =
                                  connection.prepareStatement(restoreStockSQL)) {
 
@@ -649,7 +721,6 @@ public class RepairDAO {
                         }
                     }
 
-                    // Mark allocation as restored
                     try (PreparedStatement updateStatement =
                                  connection.prepareStatement(markRestoredSQL)) {
 
@@ -665,7 +736,7 @@ public class RepairDAO {
         }
     }
 
-    // 10. Get current repair status and lock the repair row
+    // 15. Get current repair status and lock the repair row
     private String getCurrentStatusForUpdate(
             Connection connection, int repairId) throws SQLException {
 
@@ -689,7 +760,7 @@ public class RepairDAO {
         throw new SQLException("Repair not found.");
     }
 
-    // 11. Verify that an invoice is fully paid
+    // 16. Verify that an invoice is fully paid
     private boolean verifyFullPayment(
             Connection connection, int invoiceId) throws SQLException {
 
@@ -757,7 +828,7 @@ public class RepairDAO {
         }
     }
 
-    // 12. Validate repair status transition
+    // 17. Validate repair status transition
     private void validateStatusTransition(
             String currentStatus, String newStatus)
             throws SQLException {
@@ -786,7 +857,7 @@ public class RepairDAO {
         }
     }
 
-    // 13. Validate repair information
+    // 18. Validate repair information
     private void validateRepair(Repair repair) {
 
         if (repair == null) {
@@ -863,7 +934,7 @@ public class RepairDAO {
         }
     }
 
-    // 14. Normalize optional text fields
+    // 19. Normalize optional text fields
     private String normalizeOptionalText(String value) {
 
         if (value == null || value.trim().isEmpty()) {
@@ -873,7 +944,7 @@ public class RepairDAO {
         return value.trim();
     }
 
-    // 15. Convert database record into Repair object
+    // 20. Convert database record into Repair object
     private Repair mapRepair(ResultSet resultSet)
             throws SQLException {
 
@@ -914,7 +985,7 @@ public class RepairDAO {
         return repair;
     }
 
-    // 16. Execute database transaction safely
+    // 21. Execute database transaction safely
     private <T> T executeTransaction(SqlWork<T> work)
             throws SQLException {
 
@@ -946,7 +1017,7 @@ public class RepairDAO {
         }
     }
 
-    // 17. Transaction work interface
+    // 22. Transaction work interface
     @FunctionalInterface
     private interface SqlWork<T> {
         T execute(Connection connection) throws SQLException;
