@@ -2,6 +2,8 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -42,7 +44,7 @@
 
             </HBox>
 
-            <Label text="View and search previous repair records."
+            <Label text="View, search and filter previous repair records."
                    style="-fx-font-size: 13px;
                           -fx-text-fill: #7f8c8d;"/>
 
@@ -57,17 +59,18 @@
                 <Insets top="15" right="25" bottom="25" left="25"/>
             </padding>
 
-            <!-- SEARCH SECTION -->
+            <!-- SEARCH AND FILTER SECTION -->
             <VBox spacing="12"
                   style="-fx-background-color: white;
                          -fx-background-radius: 8;
                          -fx-padding: 20;">
 
-                <Label text="Search Repair Records"
+                <Label text="Search and Filter Repair Records"
                        style="-fx-font-size: 18px;
                               -fx-font-weight: bold;
                               -fx-text-fill: #2c3e50;"/>
 
+                <!-- Search -->
                 <HBox spacing="12" alignment="CENTER_LEFT">
 
                     <TextField fx:id="searchField"
@@ -81,6 +84,61 @@
                             style="-fx-background-color: #2980b9;
                                    -fx-text-fill: white;
                                    -fx-font-weight: bold;"/>
+
+                </HBox>
+
+                <!-- Date and Status Filters -->
+                <HBox spacing="12" alignment="CENTER_LEFT">
+
+                    <VBox spacing="5">
+                        <Label text="Start Date"
+                               style="-fx-font-weight: bold;"/>
+
+                        <DatePicker fx:id="startDatePicker"
+                                    promptText="From date"
+                                    prefWidth="160"/>
+                    </VBox>
+
+                    <VBox spacing="5">
+                        <Label text="End Date"
+                               style="-fx-font-weight: bold;"/>
+
+                        <DatePicker fx:id="endDatePicker"
+                                    promptText="To date"
+                                    prefWidth="160"/>
+                    </VBox>
+
+                    <VBox spacing="5">
+                        <Label text="Repair Status"
+                               style="-fx-font-weight: bold;"/>
+
+                        <ComboBox fx:id="statusFilterComboBox"
+                                  promptText="Select status"
+                                  prefWidth="190"/>
+                    </VBox>
+
+                </HBox>
+
+                <!-- Filter Buttons -->
+                <HBox spacing="10">
+
+                    <Button text="Apply Filters"
+                            onAction="#handleApplyFilters"
+                            prefWidth="120"
+                            prefHeight="35"
+                            style="-fx-background-color: #16a085;
+                                   -fx-text-fill: white;
+                                   -fx-font-weight: bold;
+                                   -fx-background-radius: 5;"/>
+
+                    <Button text="Clear Filters"
+                            onAction="#handleClearFilters"
+                            prefWidth="120"
+                            prefHeight="35"
+                            style="-fx-background-color: #7f8c8d;
+                                   -fx-text-fill: white;
+                                   -fx-font-weight: bold;
+                                   -fx-background-radius: 5;"/>
 
                 </HBox>
 

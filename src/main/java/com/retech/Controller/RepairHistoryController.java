@@ -8,6 +8,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -17,10 +19,17 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class RepairHistoryController {
 
     @FXML private TextField searchField;
+
+    @FXML private DatePicker startDatePicker;
+    @FXML private DatePicker endDatePicker;
+
+    @FXML private ComboBox<String> statusFilterComboBox;
 
     @FXML private TableView<Repair> repairHistoryTable;
 
@@ -77,9 +86,15 @@ public class RepairHistoryController {
 
         repairHistoryTable.setItems(filteredRepairList);
 
+        statusFilterComboBox.setItems(
+                FXCollections.observableArrayList("All Statuses")
+        );
+
+        statusFilterComboBox.setValue("All Statuses");
+
         searchField.textProperty().addListener(
                 (observable, oldValue, newValue) ->
-                        searchRepairs(newValue)
+                        applyFilters()
         );
 
         repairHistoryTable.getSelectionModel()
@@ -106,7 +121,9 @@ public class RepairHistoryController {
                     repairService.getAllRepairs()
             );
 
-            searchRepairs(searchField.getText());
+            loadStatusOptions();
+
+            applyFilters();
 
         } catch (SQLException e) {
 
@@ -117,23 +134,80 @@ public class RepairHistoryController {
         }
     }
 
-    private void searchRepairs(String keyword) {
+    private void loadStatusOptions() {
 
-        String search = keyword == null
-                ? ""
-                : keyword.trim().toLowerCase();
+        String selectedStatus =
+                statusFilterComboBox.getValue();
 
-        if (search.isEmpty()) {
+        Set<String> statuses = new LinkedHashSet<>();
 
-            filteredRepairList.setAll(repairList);
+        statuses.add("All Statuses");
+
+        for (Repair repair : repairList) {
+
+            String status = repair.getStatus();
+
+            if (status != null && !status.isBlank()) {
+                statuses.add(status);
+            }
+        }
+
+        statusFilterComboBox.setItems(
+                FXCollections.observableArrayList(statuses)
+        );
+
+        if (selectedStatus != null &&
+                statuses.contains(selectedStatus)) {
+
+            statusFilterComboBox.setValue(selectedStatus);
 
         } else {
 
-            filteredRepairList.setAll(
-                    repairList.stream()
-                            .filter(repair ->
+            statusFilterComboBox.setValue("All Statuses");
+        }
+    }
 
-                                    String.valueOf(repair.getRepairId())
+    @FXML
+    private void handleApplyFilters() {
+
+        LocalDate startDate = startDatePicker.getValue();
+        LocalDate endDate = endDatePicker.getValue();
+
+        if (startDate != null &&
+                endDate != null &&
+                startDate.isAfter(endDate)) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Start date cannot be later than end date."
+            );
+
+            return;
+        }
+
+        applyFilters();
+    }
+
+    private void applyFilters() {
+
+        LocalDate startDate = startDatePicker.getValue();
+        LocalDate endDate = endDatePicker.getValue();
+
+        String selectedStatus =
+                statusFilterComboBox.getValue();
+
+        String search = searchField.getText() == null
+                ? ""
+                : searchField.getText().trim().toLowerCase();
+
+        filteredRepairList.setAll(
+                repairList.stream()
+                        .filter(repair -> {
+
+                            // Search filter
+                            boolean matchesSearch =
+                                    search.isEmpty()
+                                            || String.valueOf(repair.getRepairId())
                                             .contains(search)
 
                                             || String.valueOf(repair.getCustomerId())
@@ -155,18 +229,54 @@ public class RepairHistoryController {
                                             .toLowerCase().contains(search)
 
                                             || safeText(repair.getStatus())
-                                            .toLowerCase().contains(search)
+                                            .toLowerCase().contains(search);
 
-                            )
-                            .toList()
-            );
-        }
+                            // Date filter
+                            LocalDate receivedDate =
+                                    repair.getReceivedDate();
+
+                            boolean matchesStartDate =
+                                    startDate == null
+                                            || (receivedDate != null
+                                            && !receivedDate.isBefore(startDate));
+
+                            boolean matchesEndDate =
+                                    endDate == null
+                                            || (receivedDate != null
+                                            && !receivedDate.isAfter(endDate));
+
+                            // Status filter
+                            boolean matchesStatus =
+                                    selectedStatus == null
+                                            || selectedStatus.equals("All Statuses")
+                                            || selectedStatus.equals(repair.getStatus());
+
+                            return matchesSearch
+                                    && matchesStartDate
+                                    && matchesEndDate
+                                    && matchesStatus;
+                        })
+                        .toList()
+        );
 
         repairHistoryTable.getSelectionModel().clearSelection();
 
         repairDetailsLabel.setText(
                 "Select a repair record to view details."
         );
+    }
+
+    @FXML
+    private void handleClearFilters() {
+
+        startDatePicker.setValue(null);
+        endDatePicker.setValue(null);
+
+        statusFilterComboBox.setValue("All Statuses");
+
+        searchField.clear();
+
+        applyFilters();
     }
 
     private void displayRepairDetails(Repair repair) {
@@ -193,13 +303,7 @@ public class RepairHistoryController {
     @FXML
     private void handleRefresh() {
 
-        searchField.clear();
-
-        repairHistoryTable.getSelectionModel().clearSelection();
-
-        repairDetailsLabel.setText(
-                "Select a repair record to view details."
-        );
+        handleClearFilters();
 
         loadRepairHistory();
     }
