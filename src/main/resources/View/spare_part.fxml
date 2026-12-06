@@ -217,6 +217,31 @@
                         <TextField fx:id="searchField"
                                    promptText="Search by part code, name, category or compatible device..."/>
 
+                        <!-- Restock Controls -->
+
+                        <HBox spacing="10"
+                              alignment="CENTER_LEFT">
+
+                            <Label text="Restock Quantity:"
+                                   style="-fx-font-weight: bold;"/>
+
+                            <TextField fx:id="restockQuantityField"
+                                       promptText="Enter quantity to add"
+                                       prefWidth="180"/>
+
+                            <Button text="Restock"
+                                    onAction="#handleRestockPart"
+                                    style="-fx-background-color: #0D9488;
+                                           -fx-text-fill: white;
+                                           -fx-font-weight: bold;
+                                           -fx-background-radius: 6;
+                                           -fx-cursor: hand;"/>
+
+                            <Label text="Select a spare part from the table first."
+                                   style="-fx-text-fill: #64748B;"/>
+
+                        </HBox>
+
                         <TableView fx:id="sparePartTable"
                                    prefHeight="350"
                                    VBox.vgrow="ALWAYS">

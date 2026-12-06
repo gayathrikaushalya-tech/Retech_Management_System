@@ -100,7 +100,30 @@ public class SparePartService {
 
         return sparePartDAO.getLowStockParts();
     }
+    // 7. Restock an existing spare part
+    public boolean restockSparePart(int partId, int quantity)
+            throws SQLException {
 
+        if (partId <= 0) {
+            throw new IllegalArgumentException(
+                    "Please select a valid spare part.");
+        }
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Restock quantity must be greater than zero.");
+        }
+
+        SparePart existing =
+                sparePartDAO.getSparePartById(partId);
+
+        if (existing == null) {
+            throw new IllegalArgumentException(
+                    "Spare part not found.");
+        }
+
+        return sparePartDAO.restockSparePart(partId, quantity);
+    }
     // 7. Validate spare part information
     private void validateSparePart(SparePart part) {
 

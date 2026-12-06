@@ -10,6 +10,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -30,6 +31,9 @@ public class SparePartController {
     @FXML private TextField stockQuantityField;
     @FXML private TextField reorderLevelField;
     @FXML private TextField searchField;
+
+    // Restock quantity input
+    @FXML private TextField restockQuantityField;
 
     @FXML private TableView<SparePart> sparePartTable;
 
@@ -52,6 +56,10 @@ public class SparePartController {
     public void initialize() {
 
         configureTable();
+
+        // Highlight spare parts with low stock
+        configureLowStockHighlight();
+
         loadSpareParts();
 
         sparePartTable.getSelectionModel()
@@ -68,6 +76,7 @@ public class SparePartController {
                         searchSpareParts());
     }
 
+    // Configure table columns
     private void configureTable() {
 
         idColumn.setCellValueFactory(
@@ -103,6 +112,33 @@ public class SparePartController {
         );
     }
 
+    // Highlight rows when stock is at or below reorder level
+    private void configureLowStockHighlight() {
+
+        sparePartTable.setRowFactory(table -> new TableRow<>() {
+
+            @Override
+            protected void updateItem(SparePart part, boolean empty) {
+
+                super.updateItem(part, empty);
+
+                if (empty || part == null) {
+
+                    setStyle("");
+
+                } else if (part.isLowStock()) {
+
+                    setStyle("-fx-background-color: #ffe0e0;");
+
+                } else {
+
+                    setStyle("");
+                }
+            }
+        });
+    }
+
+    // Add spare part
     @FXML
     private void handleAddPart() {
 
@@ -133,16 +169,25 @@ public class SparePartController {
                 );
             }
 
-        } catch (IllegalArgumentException | SQLException e) {
+        } catch (SQLException e) {
 
             showAlert(
                     Alert.AlertType.ERROR,
                     "Spare Part Error",
                     e.getMessage()
             );
+
+        } catch (NumberFormatException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Invalid Input",
+                    "Please enter valid numeric values."
+            );
         }
     }
 
+    // Update spare part
     @FXML
     private void handleUpdatePart() {
 
@@ -190,16 +235,97 @@ public class SparePartController {
                 );
             }
 
-        } catch (IllegalArgumentException | SQLException e) {
+        } catch (SQLException e) {
 
             showAlert(
                     Alert.AlertType.ERROR,
                     "Update Error",
                     e.getMessage()
             );
+
+        } catch (NumberFormatException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Invalid Input",
+                    "Please enter valid numeric values."
+            );
         }
     }
 
+    // Restock spare part
+    @FXML
+    private void handleRestockPart() {
+
+        SparePart selectedPart =
+                sparePartTable.getSelectionModel().getSelectedItem();
+
+        if (selectedPart == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "No Selection",
+                    "Please select a spare part to restock."
+            );
+
+            return;
+        }
+
+        try {
+
+            int quantity = Integer.parseInt(
+                    restockQuantityField.getText().trim()
+            );
+
+            if (quantity <= 0) {
+                throw new IllegalArgumentException(
+                        "Restock quantity must be greater than zero."
+                );
+            }
+
+            boolean success =
+                    sparePartService.restockSparePart(
+                            selectedPart.getPartId(),
+                            quantity
+                    );
+
+            if (success) {
+
+                showAlert(
+                        Alert.AlertType.INFORMATION,
+                        "Restock Successful",
+                        quantity + " units added to " +
+                                selectedPart.getPartName() + "."
+                );
+
+                restockQuantityField.clear();
+
+                loadSpareParts();
+
+                sparePartTable.getSelectionModel().clearSelection();
+
+                clearFields();
+            }
+
+        } catch (NumberFormatException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Invalid Quantity",
+                    "Please enter a valid whole number."
+            );
+
+        } catch (IllegalArgumentException | SQLException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Restock Error",
+                    e.getMessage()
+            );
+        }
+    }
+
+    // Delete spare part
     @FXML
     private void handleDeletePart() {
 
@@ -231,6 +357,7 @@ public class SparePartController {
 
         if (result.isEmpty() ||
                 result.get() != ButtonType.OK) {
+
             return;
         }
 
@@ -269,9 +396,18 @@ public class SparePartController {
                     "This spare part may be used in an existing repair.\n" +
                             e.getMessage()
             );
+
+        } catch (IllegalArgumentException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Delete Error",
+                    e.getMessage()
+            );
         }
     }
 
+    // Read form details
     private SparePart readPartForm() {
 
         SparePart part = new SparePart();
@@ -298,8 +434,10 @@ public class SparePartController {
         return part;
     }
 
+    // Clear button
     @FXML
     private void handleClearFields() {
+
         clearFields();
     }
 
@@ -313,9 +451,14 @@ public class SparePartController {
         stockQuantityField.clear();
         reorderLevelField.clear();
 
+        if (restockQuantityField != null) {
+            restockQuantityField.clear();
+        }
+
         sparePartTable.getSelectionModel().clearSelection();
     }
 
+    // Load spare parts
     private void loadSpareParts() {
 
         try {
@@ -324,7 +467,11 @@ public class SparePartController {
                     sparePartService.getAllSpareParts();
 
             sparePartList.setAll(parts);
+
             sparePartTable.setItems(sparePartList);
+
+            // Refresh row styling after stock changes
+            sparePartTable.refresh();
 
         } catch (SQLException e) {
 
@@ -336,6 +483,7 @@ public class SparePartController {
         }
     }
 
+    // Search spare parts
     private void searchSpareParts() {
 
         String keyword = searchField.getText();
@@ -372,6 +520,7 @@ public class SparePartController {
                 value.toLowerCase().contains(keyword);
     }
 
+    // Display selected spare part details
     private void displaySparePartDetails(SparePart part) {
 
         partCodeField.setText(safeText(part.getPartCode()));
@@ -398,9 +547,11 @@ public class SparePartController {
     }
 
     private String safeText(String value) {
+
         return value == null ? "" : value;
     }
 
+    // Back to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -418,6 +569,7 @@ public class SparePartController {
         }
     }
 
+    // Display alerts
     private void showAlert(
             Alert.AlertType type,
             String title,
