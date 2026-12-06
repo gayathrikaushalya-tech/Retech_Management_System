@@ -1,15 +1,21 @@
 package com.retech.Controller;
 
 import com.retech.Main;
+import com.retech.Model.Repair;
 import com.retech.Model.RepairPartAllocation;
+import com.retech.Model.SparePart;
 import com.retech.Service.RepairPartAllocationService;
+import com.retech.Service.RepairService;
+import com.retech.Service.SparePartService;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -17,11 +23,12 @@ import javafx.scene.control.TextField;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.List;
 
 public class RepairPartAllocationController {
 
-    @FXML private TextField repairIdField;
-    @FXML private TextField partIdField;
+    @FXML private ComboBox<Repair> repairComboBox;
+    @FXML private ComboBox<SparePart> partComboBox;
     @FXML private TextField quantityField;
 
     @FXML private TableView<RepairPartAllocation> allocationTable;
@@ -38,83 +45,330 @@ public class RepairPartAllocationController {
     private final RepairPartAllocationService allocationService =
             new RepairPartAllocationService();
 
+    private final RepairService repairService =
+            new RepairService();
+
+    private final SparePartService sparePartService =
+            new SparePartService();
+
     private final ObservableList<RepairPartAllocation> allocationList =
             FXCollections.observableArrayList();
 
-    // 1. Initialize table
+    private final ObservableList<Repair> repairList =
+            FXCollections.observableArrayList();
+
+    private final ObservableList<SparePart> sparePartList =
+            FXCollections.observableArrayList();
+
+
+    // 1. Initialize page
     @FXML
     public void initialize() {
+
+        configureTable();
+
+        configureRepairComboBox();
+
+        configurePartComboBox();
+
+        allocationTable.setItems(allocationList);
+
+        partsTotalLabel.setText("Parts Total: 0.00");
+
+        loadRepairs();
+
+        loadSpareParts();
+
+        repairComboBox.valueProperty().addListener(
+                (observable, oldValue, newValue) -> {
+
+                    if (newValue != null) {
+                        loadAllocations();
+                    } else {
+                        allocationList.clear();
+                        partsTotalLabel.setText("Parts Total: 0.00");
+                    }
+                }
+        );
+    }
+
+
+    // 2. Configure repair dropdown
+    private void configureRepairComboBox() {
+
+        repairComboBox.setItems(repairList);
+
+        repairComboBox.setPromptText("Select a repair");
+
+        repairComboBox.setCellFactory(listView ->
+                new ListCell<Repair>() {
+
+                    @Override
+                    protected void updateItem(Repair repair, boolean empty) {
+
+                        super.updateItem(repair, empty);
+
+                        if (empty || repair == null) {
+                            setText(null);
+                        } else {
+                            setText(formatRepair(repair));
+                        }
+                    }
+                }
+        );
+
+        repairComboBox.setButtonCell(
+                new ListCell<Repair>() {
+
+                    @Override
+                    protected void updateItem(Repair repair, boolean empty) {
+
+                        super.updateItem(repair, empty);
+
+                        if (empty || repair == null) {
+                            setText(null);
+                        } else {
+                            setText(formatRepair(repair));
+                        }
+                    }
+                }
+        );
+    }
+
+
+    // 3. Format repair dropdown display
+    private String formatRepair(Repair repair) {
+
+        return repair.getRepairCode()
+                + " - "
+                + repair.getDeviceType()
+                + " "
+                + repair.getBrand()
+                + " "
+                + repair.getModel()
+                + " ["
+                + repair.getStatus()
+                + "]";
+    }
+
+
+    // 4. Configure spare-part dropdown
+    private void configurePartComboBox() {
+
+        partComboBox.setItems(sparePartList);
+
+        partComboBox.setPromptText("Select a spare part");
+
+        partComboBox.setCellFactory(listView ->
+                new ListCell<SparePart>() {
+
+                    @Override
+                    protected void updateItem(SparePart part, boolean empty) {
+
+                        super.updateItem(part, empty);
+
+                        if (empty || part == null) {
+                            setText(null);
+                        } else {
+                            setText(formatSparePart(part));
+                        }
+                    }
+                }
+        );
+
+        partComboBox.setButtonCell(
+                new ListCell<SparePart>() {
+
+                    @Override
+                    protected void updateItem(SparePart part, boolean empty) {
+
+                        super.updateItem(part, empty);
+
+                        if (empty || part == null) {
+                            setText(null);
+                        } else {
+                            setText(formatSparePart(part));
+                        }
+                    }
+                }
+        );
+    }
+
+
+    // 5. Format spare-part dropdown display
+    private String formatSparePart(SparePart part) {
+
+        return part.getPartCode()
+                + " - "
+                + part.getPartName()
+                + " | "
+                + formatAmount(part.getUnitPrice())
+                + " | Stock: "
+                + part.getStockQuantity();
+    }
+
+
+    // 6. Load repairs
+    private void loadRepairs() {
+
+        try {
+
+            List<Repair> repairs =
+                    repairService.getAllRepairs();
+
+            repairList.setAll(repairs);
+
+        } catch (SQLException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Repair Loading Error",
+                    "Unable to load repairs.\n" + e.getMessage()
+            );
+        }
+    }
+
+
+    // 7. Load available spare parts
+    private void loadSpareParts() {
+
+        try {
+
+            List<SparePart> parts =
+                    sparePartService.getAllSpareParts();
+
+            sparePartList.setAll(
+                    parts.stream()
+                            .filter(part -> part.getStockQuantity() > 0)
+                            .toList()
+            );
+
+        } catch (SQLException e) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Spare Part Loading Error",
+                    "Unable to load spare parts.\n" + e.getMessage()
+            );
+        }
+    }
+
+
+    // 8. Configure allocation table
+    private void configureTable() {
 
         allocationIdColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         String.valueOf(
                                 data.getValue().getAllocationId()
                         )
-                ));
+                )
+        );
 
         repairIdColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         String.valueOf(
                                 data.getValue().getRepairId()
                         )
-                ));
+                )
+        );
 
         partIdColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         String.valueOf(
                                 data.getValue().getPartId()
                         )
-                ));
+                )
+        );
 
         quantityColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         String.valueOf(
                                 data.getValue().getQuantity()
                         )
-                ));
+                )
+        );
 
         unitPriceColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         formatAmount(
                                 data.getValue().getRecordedUnitPrice()
                         )
-                ));
+                )
+        );
 
         lineTotalColumn.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         formatAmount(
                                 data.getValue().getLineTotal()
                         )
-                ));
-
-        allocationTable.setItems(allocationList);
-
-        partsTotalLabel.setText("Parts Total: 0.00");
+                )
+        );
     }
 
-    // 2. Allocate a spare part
+
+    // 9. Allocate a spare part
     @FXML
     private void handleAllocatePart() {
 
+        Repair selectedRepair = repairComboBox.getValue();
+
+        SparePart selectedPart = partComboBox.getValue();
+
+        if (selectedRepair == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Repair Required",
+                    "Please select a repair."
+            );
+
+            return;
+        }
+
+        if (selectedPart == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Spare Part Required",
+                    "Please select a spare part."
+            );
+
+            return;
+        }
+
         try {
 
-            int repairId = Integer.parseInt(
-                    repairIdField.getText().trim()
-            );
+            String quantityText = quantityField.getText();
 
-            int partId = Integer.parseInt(
-                    partIdField.getText().trim()
-            );
+            if (quantityText == null || quantityText.trim().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Please enter the allocation quantity."
+                );
+            }
 
-            int quantity = Integer.parseInt(
-                    quantityField.getText().trim()
-            );
+            int quantity = Integer.parseInt(quantityText.trim());
+
+            if (quantity <= 0) {
+                throw new IllegalArgumentException(
+                        "Quantity must be greater than zero."
+                );
+            }
+
+            if (quantity > selectedPart.getStockQuantity()) {
+                throw new IllegalArgumentException(
+                        "Insufficient stock. Available quantity: "
+                                + selectedPart.getStockQuantity()
+                );
+            }
 
             RepairPartAllocation allocation =
                     new RepairPartAllocation();
 
-            allocation.setRepairId(repairId);
-            allocation.setPartId(partId);
+            allocation.setRepairId(selectedRepair.getRepairId());
+
+            allocation.setPartId(selectedPart.getPartId());
+
             allocation.setQuantity(quantity);
 
             boolean success =
@@ -125,12 +379,13 @@ public class RepairPartAllocationController {
                 showAlert(
                         Alert.AlertType.INFORMATION,
                         "Success",
-                        "Spare part allocated successfully. " +
-                                "Stock has been updated."
+                        "Spare part allocated successfully. "
+                                + "Stock has been updated."
                 );
 
                 quantityField.clear();
-                partIdField.clear();
+
+                loadSpareParts();
 
                 loadAllocations();
 
@@ -147,9 +402,8 @@ public class RepairPartAllocationController {
 
             showAlert(
                     Alert.AlertType.WARNING,
-                    "Invalid Input",
-                    "Please enter valid numeric values for " +
-                            "Repair ID, Part ID and Quantity."
+                    "Invalid Quantity",
+                    "Please enter a valid whole number for quantity."
             );
 
         } catch (IllegalArgumentException e) {
@@ -170,27 +424,48 @@ public class RepairPartAllocationController {
         }
     }
 
-    // 3. Load allocations
+
+    // 10. Load allocations button
     @FXML
     private void handleLoadAllocations() {
+
+        if (repairComboBox.getValue() == null) {
+
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Repair Required",
+                    "Please select a repair first."
+            );
+
+            return;
+        }
 
         loadAllocations();
     }
 
+
+    // 11. Load allocations for selected repair
     private void loadAllocations() {
+
+        Repair selectedRepair = repairComboBox.getValue();
+
+        if (selectedRepair == null) {
+
+            allocationList.clear();
+
+            partsTotalLabel.setText("Parts Total: 0.00");
+
+            return;
+        }
 
         try {
 
-            int repairId = Integer.parseInt(
-                    repairIdField.getText().trim()
-            );
+            int repairId = selectedRepair.getRepairId();
 
-            // Retrieve active allocations
             allocationList.setAll(
                     allocationService.getAllocationsByRepairId(repairId)
             );
 
-            // Calculate active parts total
             BigDecimal total =
                     allocationService.getPartsTotal(repairId);
 
@@ -198,14 +473,6 @@ public class RepairPartAllocationController {
                     "Parts Total: " + formatAmount(total)
             );
 
-        } catch (NumberFormatException e) {
-
-            showAlert(
-                    Alert.AlertType.WARNING,
-                    "Invalid Repair ID",
-                    "Please enter a valid Repair ID."
-            );
-
         } catch (IllegalArgumentException e) {
 
             showAlert(
@@ -224,7 +491,8 @@ public class RepairPartAllocationController {
         }
     }
 
-    // 4. Remove allocation and restore stock
+
+    // 12. Remove allocation and restore stock
     @FXML
     private void handleRemoveAllocation() {
 
@@ -257,6 +525,8 @@ public class RepairPartAllocationController {
                         "Allocation removed and stock restored successfully."
                 );
 
+                loadSpareParts();
+
                 loadAllocations();
 
             } else {
@@ -286,12 +556,15 @@ public class RepairPartAllocationController {
         }
     }
 
-    // 5. Clear fields
+
+    // 13. Clear fields
     @FXML
     private void handleClearFields() {
 
-        repairIdField.clear();
-        partIdField.clear();
+        repairComboBox.setValue(null);
+
+        partComboBox.setValue(null);
+
         quantityField.clear();
 
         allocationList.clear();
@@ -299,7 +572,8 @@ public class RepairPartAllocationController {
         partsTotalLabel.setText("Parts Total: 0.00");
     }
 
-    // 6. Return to dashboard
+
+    // 14. Return to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -317,7 +591,8 @@ public class RepairPartAllocationController {
         }
     }
 
-    // 7. Format monetary values safely
+
+    // 15. Format monetary values
     private String formatAmount(BigDecimal amount) {
 
         if (amount == null) {
@@ -330,17 +605,19 @@ public class RepairPartAllocationController {
         ).toPlainString();
     }
 
-    // 8. Display alert
+
+    // 16. Display alert
     private void showAlert(
             Alert.AlertType type,
             String title,
-            String message
-    ) {
+            String message) {
 
         Alert alert = new Alert(type);
 
         alert.setTitle("ReTech - Repair Parts Allocation");
+
         alert.setHeaderText(title);
+
         alert.setContentText(message);
 
         alert.showAndWait();
