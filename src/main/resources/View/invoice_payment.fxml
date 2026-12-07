@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.retech.Controller.InvoicePaymentController"
+            prefWidth="1100"
+            prefHeight="800"
+            style="-fx-background-color: #f4f6f9;">
+
+    <!-- Header -->
+    <top>
+        <HBox alignment="CENTER_LEFT"
+              spacing="15"
+              style="-fx-background-color: #263238;
+                     -fx-padding: 18;">
+
+            <Button text="← Dashboard"
+                    onAction="#handleBackToDashboard"
+                    style="-fx-background-color: #546e7a;
+                           -fx-text-fill: white;
+                           -fx-font-weight: bold;"/>
+
+            <Label text="Invoice &amp; Payment Management"
+                   style="-fx-font-size: 22px;
+                          -fx-font-weight: bold;
+                          -fx-text-fill: white;"/>
+        </HBox>
+    </top>
+
+    <!-- Main Content -->
+    <center>
+        <ScrollPane fitToWidth="true"
+                    hbarPolicy="NEVER"
+                    style="-fx-background: transparent;
+                           -fx-background-color: transparent;">
+
+            <content>
+                <VBox spacing="20"
+                      fillWidth="true"
+                      style="-fx-padding: 25;">
+
+                    <!-- Invoice Generation -->
+                    <VBox spacing="12"
+                          style="-fx-background-color: white;
+                                 -fx-background-radius: 10;
+                                 -fx-padding: 18;">
+
+                        <Label text="Invoice Generation"
+                               style="-fx-font-size: 18px;
+                                      -fx-font-weight: bold;"/>
+
+                        <HBox spacing="10"
+                              alignment="CENTER_LEFT">
+
+                            <Label text="Repair ID:"
+                                   style="-fx-font-weight: bold;"/>
+
+                            <TextField fx:id="repairIdField"
+                                       promptText="Enter repair ID"
+                                       prefWidth="180"/>
+
+                            <Button text="Generate Invoice"
+                                    onAction="#handleGenerateInvoice"
+                                    style="-fx-background-color: #1976d2;
+                                           -fx-text-fill: white;
+                                           -fx-font-weight: bold;"/>
+
+                            <Button text="Load Invoice"
+                                    onAction="#handleLoadInvoiceByRepair"
+                                    style="-fx-background-color: #00897b;
+                                           -fx-text-fill: white;"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- Invoice Records -->
+                    <VBox spacing="12"
+                          style="-fx-background-color: white;
+                                 -fx-background-radius: 10;
+                                 -fx-padding: 18;">
+
+                        <Label text="Invoice Records"
+                               style="-fx-font-size: 18px;
+                                      -fx-font-weight: bold;"/>
+
+                        <HBox spacing="10"
+                              alignment="CENTER_LEFT">
+
+                            <TextField fx:id="searchField"
+                                       promptText="Search by invoice code, invoice ID or repair ID"
+                                       onKeyReleased="#handleSearch"
+                                       HBox.hgrow="ALWAYS"/>
+
+                            <Button text="Export PDF"
+                                    onAction="#handleExportInvoicePdf"
+                                    style="-fx-background-color: #6a1b9a;
+                                           -fx-text-fill: white;
+                                           -fx-font-weight: bold;"/>
+
+                            <Button text="Refresh"
+                                    onAction="#handleRefresh"/>
+                        </HBox>
+
+                        <TableView fx:id="invoiceTable"
+                                   prefHeight="220">
+
+                            <columns>
+                                <TableColumn fx:id="invoiceIdColumn"
+                                             text="ID"
+                                             prefWidth="55"/>
+
+                                <TableColumn fx:id="invoiceCodeColumn"
+                                             text="Invoice Code"
+                                             prefWidth="150"/>
+
+                                <TableColumn fx:id="repairIdColumn"
+                                             text="Repair ID"
+                                             prefWidth="75"/>
+
+                                <TableColumn fx:id="partsTotalColumn"
+                                             text="Parts Total"
+                                             prefWidth="110"/>
+
+                                <TableColumn fx:id="serviceChargeColumn"
+                                             text="Service Charge"
+                                             prefWidth="120"/>
+
+                                <TableColumn fx:id="grandTotalColumn"
+                                             text="Grand Total"
+                                             prefWidth="110"/>
+
+                                <TableColumn fx:id="invoiceDateColumn"
+                                             text="Invoice Date"
+                                             prefWidth="140"/>
+                            </columns>
+                        </TableView>
+
+                        <Label fx:id="grandTotalLabel"
+                               text="Total Invoices: LKR 0.00"
+                               style="-fx-font-size: 15px;
+                                      -fx-font-weight: bold;
+                                      -fx-text-fill: #263238;"/>
+                    </VBox>
+
+                    <!-- Payment Processing -->
+                    <VBox spacing="12"
+                          style="-fx-background-color: white;
+                                 -fx-background-radius: 10;
+                                 -fx-padding: 18;">
+
+                        <Label text="Payment Processing"
+                               style="-fx-font-size: 18px;
+                                      -fx-font-weight: bold;"/>
+
+                        <Label text="Select an invoice above or enter its invoice ID."
+                               style="-fx-text-fill: #546e7a;"/>
+
+                        <HBox spacing="10"
+                              alignment="CENTER_LEFT">
+
+                            <Label text="Invoice ID:"
+                                   style="-fx-font-weight: bold;"/>
+
+                            <TextField fx:id="invoiceIdField"
+                                       promptText="Invoice ID"
+                                       prefWidth="100"/>
+
+                            <Label text="Amount Paid:"
+                                   style="-fx-font-weight: bold;"/>
+
+                            <TextField fx:id="amountPaidField"
+                                       promptText="Amount in LKR"
+                                       prefWidth="150"/>
+
+                            <Label text="Method:"
+                                   style="-fx-font-weight: bold;"/>
+
+                            <ComboBox fx:id="paymentMethodComboBox"
+                                      promptText="Select method"
+                                      prefWidth="130"/>
+                        </HBox>
+
+                        <HBox spacing="10"
+                              alignment="CENTER_LEFT">
+
+                            <Button text="Process Payment"
+                                    onAction="#handleProcessPayment"
+                                    style="-fx-background-color: #2e7d32;
+                                           -fx-text-fill: white;
+                                           -fx-font-weight: bold;"/>
+
+                            <Button text="Clear"
+                                    onAction="#handleClear"
+                                    style="-fx-background-color: #757575;
+                                           -fx-text-fill: white;"/>
+                        </HBox>
+
+                        <Label fx:id="paymentStatusLabel"
+                               text=""
+                               wrapText="true"
+                               style="-fx-text-fill: #37474f;"/>
+                    </VBox>
+
+                    <!-- Payment History -->
+                    <VBox spacing="12"
+                          style="-fx-background-color: white;
+                                 -fx-background-radius: 10;
+                                 -fx-padding: 18;">
+
+                        <Label text="Payment History"
+                               style="-fx-font-size: 18px;
+                                      -fx-font-weight: bold;"/>
+
+                        <TableView fx:id="paymentTable"
+                                   prefHeight="180">
+
+                            <columns>
+                                <TableColumn fx:id="paymentIdColumn"
+                                             text="Payment ID"
+                                             prefWidth="90"/>
+
+                                <TableColumn fx:id="paymentInvoiceIdColumn"
+                                             text="Invoice ID"
+                                             prefWidth="90"/>
+
+                                <TableColumn fx:id="amountPaidColumn"
+                                             text="Amount Paid"
+                                             prefWidth="130"/>
+
+                                <TableColumn fx:id="paymentMethodColumn"
+                                             text="Method"
+                                             prefWidth="100"/>
+
+                                <TableColumn fx:id="changeAmountColumn"
+                                             text="Change"
+                                             prefWidth="110"/>
+
+                                <TableColumn fx:id="paymentDateColumn"
+                                             text="Payment Date"
+                                             prefWidth="160"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+
+</BorderPane>

@@ -246,6 +246,8 @@ public class DashboardController {
 
         } catch (IOException e) {
 
+            e.printStackTrace();
+
             showError(
                     "Unable to open the selected page.\n" +
                             e.getMessage());

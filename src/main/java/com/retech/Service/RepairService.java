@@ -45,33 +45,23 @@ public class RepairService {
                     "Repair information is required.");
         }
 
-        // Assign received date if not provided.
         if (repair.getReceivedDate() == null) {
             repair.setReceivedDate(LocalDate.now());
         }
 
-        validateRepair(repair);
-
-        if (repair.getEstimatedCompletionDate()
-                .isBefore(repair.getReceivedDate())) {
-
-            throw new IllegalArgumentException(
-                    "Estimated completion date cannot be before received date.");
-        }
-
-        // Every new repair starts with Received status.
         repair.setStatus("Received");
 
-        // Generate repair code if not provided.
         if (isEmpty(repair.getRepairCode())) {
             repair.setRepairCode(
                     "REP-" + System.currentTimeMillis());
         }
 
+        validateRepair(repair);
+
         return repairDAO.saveRepair(repair);
     }
 
-    // 2. Update repair details without changing status
+    // 2. Update repair details AND selected status
     public boolean updateRepair(Repair repair) throws SQLException {
 
         if (repair == null) {
@@ -84,15 +74,14 @@ public class RepairService {
                     "Invalid repair ID.");
         }
 
-        Repair existing = repairDAO.getRepairById(
-                repair.getRepairId());
+        Repair existing =
+                repairDAO.getRepairById(repair.getRepairId());
 
         if (existing == null) {
             throw new IllegalArgumentException(
                     "Repair not found.");
         }
 
-        // Do not allow editing completed or cancelled repairs.
         if ("Collected".equals(existing.getStatus())) {
             throw new IllegalArgumentException(
                     "Collected repair details cannot be modified.");
@@ -103,24 +92,52 @@ public class RepairService {
                     "Cancelled repair details cannot be modified.");
         }
 
-        // Preserve original status and received date.
-        repair.setStatus(existing.getStatus());
+        // Preserve the original repair date.
         repair.setReceivedDate(existing.getReceivedDate());
+
+        // Keep the existing status only if no new status was selected.
+        String newStatus = repair.getStatus();
+
+        if (isEmpty(newStatus)) {
+            newStatus = existing.getStatus();
+        }
+
+        if (!ALLOWED_STATUSES.contains(newStatus)) {
+            throw new IllegalArgumentException(
+                    "Please select a valid repair status.");
+        }
+
+        // Cancellation must use the separate cancellation operation.
+        if ("Cancelled".equals(newStatus)) {
+            throw new IllegalArgumentException(
+                    "Please use the cancel repair operation to cancel this repair.");
+        }
+
+        // Validate the selected status transition.
+        if (!existing.getStatus().equals(newStatus)) {
+            validateStatusTransition(
+                    existing.getStatus(), newStatus);
+        }
+
+        // IMPORTANT: Pass the newly selected status to the DAO.
+        repair.setStatus(newStatus);
 
         validateRepair(repair);
 
-        if (existing.getReceivedDate() != null &&
+        if (repair.getEstimatedCompletionDate() != null &&
+                repair.getReceivedDate() != null &&
                 repair.getEstimatedCompletionDate()
-                        .isBefore(existing.getReceivedDate())) {
+                        .isBefore(repair.getReceivedDate())) {
 
             throw new IllegalArgumentException(
                     "Estimated completion date cannot be before received date.");
         }
 
+        // RepairDAO saves the new status together with the other details.
         return repairDAO.updateRepair(repair);
     }
 
-    // 3. Update repair status
+    // 3. Update repair status separately
     public boolean updateRepairStatus(
             int repairId, String newStatus) throws SQLException {
 
@@ -148,11 +165,9 @@ public class RepairService {
                     "Repair not found.");
         }
 
-        // Check the required repair status sequence.
         validateStatusTransition(
                 existing.getStatus(), newStatus);
 
-        // A repair must be fully paid before collection.
         if ("Collected".equals(newStatus)) {
 
             Invoice invoice =
@@ -261,6 +276,7 @@ public class RepairService {
 
         return repairDAO.getRepairsByStatus(status);
     }
+
     // 9. Get the number of repairs ready for collection
     public int getReadyForCollectionCount() throws SQLException {
         return repairDAO.getReadyForCollectionCount();
@@ -271,7 +287,7 @@ public class RepairService {
         return repairDAO.getRecentRepairs();
     }
 
-    // 9. Validate repair details
+    // 11. Validate repair details
     private void validateRepair(Repair repair) {
 
         if (repair == null) {
@@ -328,8 +344,7 @@ public class RepairService {
                     "Estimated completion date cannot be before received date.");
         }
 
-        if (repair.getStatus() != null &&
-                !repair.getStatus().isBlank() &&
+        if (repair.getStatus() == null ||
                 !ALLOWED_STATUSES.contains(repair.getStatus())) {
 
             throw new IllegalArgumentException(
@@ -337,7 +352,7 @@ public class RepairService {
         }
     }
 
-    // 10. Validate status transition
+    // 12. Validate status transition
     private void validateStatusTransition(
             String currentStatus, String newStatus) {
 
@@ -348,10 +363,10 @@ public class RepairService {
                     "Current repair status is invalid.");
         }
 
-        // A repair cannot be moved to its existing status.
         if (currentStatus.equals(newStatus)) {
             throw new IllegalArgumentException(
-                    "The repair is already in " + currentStatus + " status.");
+                    "The repair is already in " +
+                            currentStatus + " status.");
         }
 
         List<String> allowedStatuses =
@@ -366,7 +381,7 @@ public class RepairService {
         }
     }
 
-    // 11. Check empty strings
+    // 13. Check empty strings
     private boolean isEmpty(String value) {
         return value == null || value.trim().isEmpty();
     }

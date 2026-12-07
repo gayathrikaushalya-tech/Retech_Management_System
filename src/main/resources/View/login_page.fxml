@@ -108,17 +108,37 @@
                                       -fx-font-size: 14px;"/>
             </VBox>
 
-            <Button text="LOGIN"
-                    onAction="#handleLogin"
-                    defaultButton="true"
-                    maxWidth="Infinity"
-                    prefHeight="48"
-                    style="-fx-background-color: #2463a6;
-                           -fx-text-fill: white;
-                           -fx-font-size: 15px;
-                           -fx-font-weight: bold;
-                           -fx-background-radius: 7;
-                           -fx-cursor: hand;"/>
+            <!-- Login and Clear Buttons -->
+
+            <HBox spacing="12" alignment="CENTER"
+                  maxWidth="Infinity">
+
+                <Button text="LOGIN"
+                        onAction="#handleLogin"
+                        defaultButton="true"
+                        maxWidth="Infinity"
+                        prefHeight="48"
+                        HBox.hgrow="ALWAYS"
+                        style="-fx-background-color: #2463a6;
+                               -fx-text-fill: white;
+                               -fx-font-size: 15px;
+                               -fx-font-weight: bold;
+                               -fx-background-radius: 7;
+                               -fx-cursor: hand;"/>
+
+                <Button text="CLEAR"
+                        onAction="#handleClear"
+                        maxWidth="Infinity"
+                        prefHeight="48"
+                        HBox.hgrow="ALWAYS"
+                        style="-fx-background-color: #e4e7ec;
+                               -fx-text-fill: #344054;
+                               -fx-font-size: 15px;
+                               -fx-font-weight: bold;
+                               -fx-background-radius: 7;
+                               -fx-cursor: hand;"/>
+
+            </HBox>
 
             <Label text="ReTech Management System"
                    style="-fx-font-size: 12px;

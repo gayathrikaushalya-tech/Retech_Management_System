@@ -51,15 +51,23 @@ public class Main extends Application {
     }
 
     public static void showRepairPartsAllocation() throws IOException {
-        loadPage("/View/repair_part_allocation.fxml", "Repair Parts Allocation");
+        loadPage(
+                "/View/repair_part_allocation.fxml",
+                "Repair Parts Allocation"
+        );
     }
 
+    // Combined Invoice and Payment Management
     public static void showInvoiceManagement() throws IOException {
-        loadPage("/View/invoice.fxml", "Invoice Management");
+        loadPage(
+                "/View/invoice_payment.fxml",
+                "Invoice & Payment Management"
+        );
     }
 
+    // Keep the old navigation method for compatibility
     public static void showPaymentManagement() throws IOException {
-        loadPage("/View/payment.fxml", "Payment Management");
+        showInvoiceManagement();
     }
 
     public static void showRepairHistory() throws IOException {

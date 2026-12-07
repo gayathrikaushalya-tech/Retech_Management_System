@@ -8,6 +8,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class InvoiceDAO {
 
@@ -15,15 +16,14 @@ public class InvoiceDAO {
     public boolean generateInvoice(int repairId) throws SQLException {
 
         if (repairId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid repair ID.");
+            throw new IllegalArgumentException("Invalid repair ID.");
         }
 
         String repairSQL =
-                "SELECT status, service_charge " +
-                        "FROM repairs WHERE repair_id=? FOR UPDATE";
+                "SELECT status, service_charge FROM repairs " +
+                        "WHERE repair_id=? FOR UPDATE";
 
-        String checkSQL =
+        String checkInvoiceSQL =
                 "SELECT invoice_id FROM invoices WHERE repair_id=?";
 
         String partsSQL =
@@ -40,15 +40,12 @@ public class InvoiceDAO {
         try (Connection connection = DBConnection.getConnection()) {
 
             boolean originalAutoCommit = connection.getAutoCommit();
-
             connection.setAutoCommit(false);
 
             try {
-
                 BigDecimal serviceCharge;
-                String repairStatus;
 
-                // Check and lock the repair record
+                // Lock repair and verify its status
                 try (PreparedStatement statement =
                              connection.prepareStatement(repairSQL)) {
 
@@ -57,39 +54,31 @@ public class InvoiceDAO {
                     try (ResultSet resultSet = statement.executeQuery()) {
 
                         if (!resultSet.next()) {
-                            throw new SQLException(
-                                    "Repair not found.");
+                            throw new SQLException("Repair not found.");
                         }
 
-                        repairStatus =
-                                resultSet.getString("status");
+                        String status = resultSet.getString("status");
+
+                        if (!"Ready for Collection".equals(status)) {
+                            throw new SQLException(
+                                    "An invoice can only be generated " +
+                                            "when the repair is Ready for Collection.");
+                        }
 
                         serviceCharge =
                                 resultSet.getBigDecimal("service_charge");
                     }
                 }
 
-                // Only Ready for Collection repairs can be invoiced
-                if (!"Ready for Collection".equals(repairStatus)) {
-
+                if (serviceCharge == null ||
+                        serviceCharge.signum() < 0) {
                     throw new SQLException(
-                            "An invoice can only be generated when the " +
-                                    "repair status is Ready for Collection.");
+                            "Invalid repair service charge.");
                 }
 
-                // Validate service charge
-                if (serviceCharge == null) {
-                    serviceCharge = BigDecimal.ZERO;
-                }
-
-                if (serviceCharge.signum() < 0) {
-                    throw new SQLException(
-                            "Service charge cannot be negative.");
-                }
-
-                // Check for an existing invoice
+                // Prevent duplicate invoices
                 try (PreparedStatement statement =
-                             connection.prepareStatement(checkSQL)) {
+                             connection.prepareStatement(checkInvoiceSQL)) {
 
                     statement.setInt(1, repairId);
 
@@ -102,9 +91,9 @@ public class InvoiceDAO {
                     }
                 }
 
-                // Calculate active spare part costs
                 BigDecimal partsTotal;
 
+                // Calculate active allocated parts total
                 try (PreparedStatement statement =
                              connection.prepareStatement(partsSQL)) {
 
@@ -112,39 +101,39 @@ public class InvoiceDAO {
 
                     try (ResultSet resultSet = statement.executeQuery()) {
 
-                        if (resultSet.next()) {
-
+                        if (!resultSet.next()) {
+                            partsTotal = BigDecimal.ZERO;
+                        } else {
                             partsTotal =
                                     resultSet.getBigDecimal("parts_total");
-
-                        } else {
-
-                            partsTotal = BigDecimal.ZERO;
                         }
                     }
                 }
 
-                if (partsTotal == null) {
-                    partsTotal = BigDecimal.ZERO;
-                }
-
-                if (partsTotal.signum() < 0) {
+                if (partsTotal == null ||
+                        partsTotal.signum() < 0) {
                     throw new SQLException(
-                            "Parts total cannot be negative.");
+                            "Invalid spare parts total.");
                 }
 
-                // Calculate grand total
                 BigDecimal grandTotal =
                         partsTotal.add(serviceCharge);
 
-                // Generate invoice code
+                if (grandTotal.signum() < 0) {
+                    throw new SQLException(
+                            "Invalid invoice total.");
+                }
+
                 String invoiceCode =
-                        "INV-" + System.currentTimeMillis();
+                        "INV-" + UUID.randomUUID()
+                                .toString()
+                                .replace("-", "")
+                                .substring(0, 12)
+                                .toUpperCase();
 
-                LocalDateTime invoiceDate =
-                        LocalDateTime.now();
+                LocalDateTime invoiceDate = LocalDateTime.now();
 
-                // Insert invoice into database
+                // Save invoice
                 try (PreparedStatement statement =
                              connection.prepareStatement(insertSQL)) {
 
@@ -153,23 +142,16 @@ public class InvoiceDAO {
                     statement.setBigDecimal(3, partsTotal);
                     statement.setBigDecimal(4, serviceCharge);
                     statement.setBigDecimal(5, grandTotal);
-
                     statement.setTimestamp(
-                            6,
-                            Timestamp.valueOf(invoiceDate)
-                    );
+                            6, Timestamp.valueOf(invoiceDate));
 
-                    int rows = statement.executeUpdate();
-
-                    if (rows != 1) {
+                    if (statement.executeUpdate() != 1) {
                         throw new SQLException(
-                                "Invoice could not be generated.");
+                                "Unable to generate invoice.");
                     }
                 }
 
-                // Commit transaction
                 connection.commit();
-
                 return true;
 
             } catch (SQLException | RuntimeException e) {
@@ -183,7 +165,6 @@ public class InvoiceDAO {
                 throw e;
 
             } finally {
-
                 connection.setAutoCommit(originalAutoCommit);
             }
         }
@@ -193,8 +174,15 @@ public class InvoiceDAO {
     public Invoice getInvoiceById(int invoiceId)
             throws SQLException {
 
+        if (invoiceId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid invoice ID.");
+        }
+
         String sql =
-                "SELECT * FROM invoices WHERE invoice_id=?";
+                "SELECT invoice_id, invoice_code, repair_id, parts_total, " +
+                        "service_charge, grand_total, invoice_date " +
+                        "FROM invoices WHERE invoice_id=?";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement =
@@ -217,8 +205,15 @@ public class InvoiceDAO {
     public Invoice getInvoiceByRepairId(int repairId)
             throws SQLException {
 
+        if (repairId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid repair ID.");
+        }
+
         String sql =
-                "SELECT * FROM invoices WHERE repair_id=?";
+                "SELECT invoice_id, invoice_code, repair_id, parts_total, " +
+                        "service_charge, grand_total, invoice_date " +
+                        "FROM invoices WHERE repair_id=?";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement =
@@ -238,13 +233,14 @@ public class InvoiceDAO {
     }
 
     // 4. Get all invoices
-    public List<Invoice> getAllInvoices()
-            throws SQLException {
+    public List<Invoice> getAllInvoices() throws SQLException {
 
         List<Invoice> invoices = new ArrayList<>();
 
         String sql =
-                "SELECT * FROM invoices ORDER BY invoice_id DESC";
+                "SELECT invoice_id, invoice_code, repair_id, parts_total, " +
+                        "service_charge, grand_total, invoice_date " +
+                        "FROM invoices ORDER BY invoice_id DESC";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement =
@@ -287,8 +283,7 @@ public class InvoiceDAO {
                 resultSet.getTimestamp("invoice_date");
 
         if (timestamp != null) {
-            invoice.setInvoiceDate(
-                    timestamp.toLocalDateTime());
+            invoice.setInvoiceDate(timestamp.toLocalDateTime());
         }
 
         return invoice;
