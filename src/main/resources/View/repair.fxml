@@ -11,6 +11,7 @@
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
@@ -20,13 +21,13 @@
             fx:controller="com.retech.Controller.RepairController"
             prefWidth="1150"
             prefHeight="800"
-            style="-fx-background-color: #F4F6F9;">
+            styleClass="repair-page">
 
     <top>
         <HBox alignment="CENTER_LEFT"
-              spacing="15"
-              prefHeight="65"
-              style="-fx-background-color: #172B4D;">
+              spacing="18"
+              prefHeight="70"
+              styleClass="repair-header">
 
             <padding>
                 <Insets top="10" right="25" bottom="10" left="25"/>
@@ -34,16 +35,10 @@
 
             <Button text="← Dashboard"
                     onAction="#handleBackToDashboard"
-                    style="-fx-background-color: white;
-                           -fx-text-fill: #172B4D;
-                           -fx-font-weight: bold;
-                           -fx-background-radius: 6;
-                           -fx-cursor: hand;"/>
+                    styleClass="repair-back-button"/>
 
             <Label text="Repair Management"
-                   style="-fx-font-size: 22px;
-                          -fx-font-weight: bold;
-                          -fx-text-fill: white;"/>
+                   styleClass="repair-header-title"/>
 
         </HBox>
     </top>
@@ -51,11 +46,10 @@
     <center>
         <ScrollPane fitToWidth="true"
                     hbarPolicy="AS_NEEDED"
-                    style="-fx-background: transparent;
-                           -fx-background-color: transparent;">
+                    styleClass="repair-scroll">
 
             <content>
-                <VBox spacing="20">
+                <VBox spacing="22">
 
                     <padding>
                         <Insets top="25" right="30"
@@ -64,110 +58,131 @@
 
                     <!-- Repair Form -->
 
-                    <VBox spacing="15"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
+                    <VBox spacing="18"
+                          styleClass="repair-panel">
 
                         <padding>
-                            <Insets top="20" right="20"
-                                    bottom="20" left="20"/>
+                            <Insets top="22" right="22"
+                                    bottom="22" left="22"/>
                         </padding>
 
                         <Label text="Register / Update Repair"
-                               style="-fx-font-size: 19px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                               styleClass="repair-section-title"/>
 
-                        <GridPane hgap="12" vgap="12">
+                        <GridPane hgap="15" vgap="16">
+
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="120"/>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="35"/>
+                                <ColumnConstraints minWidth="130"/>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="35"/>
+                            </columnConstraints>
 
                             <Label text="Repair Code"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="0"/>
 
                             <TextField fx:id="repairCodeField"
                                        editable="false"
                                        promptText="Auto generated"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="0"/>
 
                             <Label text="Customer"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="0"/>
 
                             <ComboBox fx:id="customerComboBox"
                                       promptText="Select customer"
                                       maxWidth="Infinity"
+                                      styleClass="repair-input"
                                       GridPane.columnIndex="3"
                                       GridPane.rowIndex="0"/>
 
                             <Label text="Device Type"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="1"/>
 
                             <TextField fx:id="deviceTypeField"
                                        promptText="e.g. Laptop"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="1"/>
 
                             <Label text="Brand"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="1"/>
 
                             <TextField fx:id="brandField"
                                        promptText="Enter brand"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="1"/>
 
                             <Label text="Model"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="2"/>
 
                             <TextField fx:id="modelField"
                                        promptText="Enter model"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="2"/>
 
                             <Label text="Serial Number"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="2"/>
 
                             <TextField fx:id="serialNumberField"
                                        promptText="Enter serial number"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="2"/>
 
                             <Label text="Reported Fault"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="3"/>
 
                             <TextField fx:id="reportedFaultField"
                                        promptText="Describe reported fault"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="3"
                                        GridPane.columnSpan="3"/>
 
                             <Label text="Diagnosis"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="4"/>
 
                             <TextField fx:id="diagnosisField"
                                        promptText="Enter diagnosis"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="4"
                                        GridPane.columnSpan="3"/>
 
                             <Label text="Technician"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="5"/>
 
                             <TextField fx:id="technicianField"
                                        promptText="Technician name"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="5"/>
 
                             <Label text="Technician Notes"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="5"/>
 
@@ -175,77 +190,60 @@
                                       promptText="Additional notes"
                                       prefRowCount="2"
                                       wrapText="true"
+                                      styleClass="repair-notes"
                                       GridPane.columnIndex="3"
                                       GridPane.rowIndex="5"/>
 
                             <Label text="Service Charge"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="6"/>
 
                             <TextField fx:id="serviceChargeField"
                                        promptText="Enter amount"
+                                       styleClass="repair-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="6"/>
 
                             <Label text="Estimated Completion"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="6"/>
 
                             <DatePicker fx:id="estimatedCompletionDatePicker"
                                         promptText="Select date"
+                                        styleClass="repair-input"
                                         GridPane.columnIndex="3"
                                         GridPane.rowIndex="6"/>
 
                             <Label text="Repair Status"
+                                   styleClass="repair-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="7"/>
 
                             <ComboBox fx:id="statusComboBox"
                                       promptText="Select status"
                                       maxWidth="Infinity"
+                                      styleClass="repair-input"
                                       GridPane.columnIndex="1"
                                       GridPane.rowIndex="7"/>
 
-                            <columnConstraints>
-                                <javafx.scene.layout.ColumnConstraints
-                                        minWidth="120"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        hgrow="ALWAYS"
-                                        percentWidth="35"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        minWidth="130"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        hgrow="ALWAYS"
-                                        percentWidth="35"/>
-                            </columnConstraints>
-
                         </GridPane>
 
-                        <HBox spacing="10">
+                        <HBox spacing="12"
+                              alignment="CENTER_LEFT">
 
                             <Button text="Add Repair"
                                     onAction="#handleAddRepair"
-                                    style="-fx-background-color: #16A34A;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="repair-add-button"/>
 
                             <Button text="Update Repair"
                                     onAction="#handleUpdateRepair"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="repair-update-button"/>
 
                             <Button text="Clear"
                                     onAction="#handleClearFields"
-                                    style="-fx-background-color: #64748B;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="repair-clear-button"/>
 
                         </HBox>
 
@@ -253,27 +251,24 @@
 
                     <!-- Repair Records -->
 
-                    <VBox spacing="15"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
+                    <VBox spacing="16"
+                          styleClass="repair-panel">
 
                         <padding>
-                            <Insets top="20" right="20"
-                                    bottom="20" left="20"/>
+                            <Insets top="22" right="22"
+                                    bottom="22" left="22"/>
                         </padding>
 
                         <Label text="Repair Records"
-                               style="-fx-font-size: 19px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                               styleClass="repair-section-title"/>
 
                         <TextField fx:id="searchField"
-                                   promptText="Search by repair code, device, brand, model or status..."/>
+                                   promptText="Search by repair code, device, brand, model or status..."
+                                   styleClass="repair-search-field"/>
 
                         <TableView fx:id="repairTable"
                                    prefHeight="350"
+                                   styleClass="repair-table"
                                    VBox.vgrow="ALWAYS">
 
                             <columns>

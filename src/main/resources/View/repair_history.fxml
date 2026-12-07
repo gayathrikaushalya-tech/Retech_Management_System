@@ -17,11 +17,12 @@
             fx:controller="com.retech.Controller.RepairHistoryController"
             prefWidth="1100"
             prefHeight="750"
-            style="-fx-background-color: #f4f6f9;">
+            styleClass="history-page">
 
     <!-- HEADER -->
     <top>
-        <VBox spacing="10">
+        <VBox spacing="10"
+              styleClass="history-header">
 
             <padding>
                 <Insets top="20" right="25" bottom="15" left="25"/>
@@ -31,22 +32,15 @@
 
                 <Button text="← Dashboard"
                         onAction="#handleBackToDashboard"
-                        style="-fx-background-color: #34495e;
-                               -fx-text-fill: white;
-                               -fx-font-weight: bold;
-                               -fx-background-radius: 5;
-                               -fx-padding: 9 15;"/>
+                        styleClass="history-back-button"/>
 
                 <Label text="Repair History"
-                       style="-fx-font-size: 25px;
-                              -fx-font-weight: bold;
-                              -fx-text-fill: #2c3e50;"/>
+                       styleClass="history-header-title"/>
 
             </HBox>
 
             <Label text="View, search and filter previous repair records."
-                   style="-fx-font-size: 13px;
-                          -fx-text-fill: #7f8c8d;"/>
+                   styleClass="history-header-description"/>
 
         </VBox>
     </top>
@@ -56,65 +50,67 @@
         <VBox spacing="18">
 
             <padding>
-                <Insets top="15" right="25" bottom="25" left="25"/>
+                <Insets top="20" right="25" bottom="25" left="25"/>
             </padding>
 
             <!-- SEARCH AND FILTER SECTION -->
-            <VBox spacing="12"
-                  style="-fx-background-color: white;
-                         -fx-background-radius: 8;
-                         -fx-padding: 20;">
+            <VBox spacing="15"
+                  styleClass="history-panel">
+
+                <padding>
+                    <Insets top="20" right="20" bottom="20" left="20"/>
+                </padding>
 
                 <Label text="Search and Filter Repair Records"
-                       style="-fx-font-size: 18px;
-                              -fx-font-weight: bold;
-                              -fx-text-fill: #2c3e50;"/>
+                       styleClass="history-section-title"/>
 
                 <!-- Search -->
                 <HBox spacing="12" alignment="CENTER_LEFT">
 
                     <TextField fx:id="searchField"
                                promptText="Search by repair ID, code, device, brand, model or status..."
-                               HBox.hgrow="ALWAYS"/>
+                               HBox.hgrow="ALWAYS"
+                               styleClass="history-input"/>
 
                     <Button text="Refresh"
                             onAction="#handleRefresh"
                             prefWidth="100"
                             prefHeight="35"
-                            style="-fx-background-color: #2980b9;
-                                   -fx-text-fill: white;
-                                   -fx-font-weight: bold;"/>
+                            styleClass="history-refresh-button"/>
 
                 </HBox>
 
                 <!-- Date and Status Filters -->
                 <HBox spacing="12" alignment="CENTER_LEFT">
 
-                    <VBox spacing="5">
+                    <VBox spacing="7">
                         <Label text="Start Date"
-                               style="-fx-font-weight: bold;"/>
+                               styleClass="history-form-label"/>
 
                         <DatePicker fx:id="startDatePicker"
                                     promptText="From date"
-                                    prefWidth="160"/>
+                                    prefWidth="160"
+                                    styleClass="history-input"/>
                     </VBox>
 
-                    <VBox spacing="5">
+                    <VBox spacing="7">
                         <Label text="End Date"
-                               style="-fx-font-weight: bold;"/>
+                               styleClass="history-form-label"/>
 
                         <DatePicker fx:id="endDatePicker"
                                     promptText="To date"
-                                    prefWidth="160"/>
+                                    prefWidth="160"
+                                    styleClass="history-input"/>
                     </VBox>
 
-                    <VBox spacing="5">
+                    <VBox spacing="7">
                         <Label text="Repair Status"
-                               style="-fx-font-weight: bold;"/>
+                               styleClass="history-form-label"/>
 
                         <ComboBox fx:id="statusFilterComboBox"
                                   promptText="Select status"
-                                  prefWidth="190"/>
+                                  prefWidth="190"
+                                  styleClass="history-input"/>
                     </VBox>
 
                 </HBox>
@@ -126,39 +122,34 @@
                             onAction="#handleApplyFilters"
                             prefWidth="120"
                             prefHeight="35"
-                            style="-fx-background-color: #16a085;
-                                   -fx-text-fill: white;
-                                   -fx-font-weight: bold;
-                                   -fx-background-radius: 5;"/>
+                            styleClass="history-apply-button"/>
 
                     <Button text="Clear Filters"
                             onAction="#handleClearFilters"
                             prefWidth="120"
                             prefHeight="35"
-                            style="-fx-background-color: #7f8c8d;
-                                   -fx-text-fill: white;
-                                   -fx-font-weight: bold;
-                                   -fx-background-radius: 5;"/>
+                            styleClass="history-clear-button"/>
 
                 </HBox>
 
             </VBox>
 
             <!-- REPAIR HISTORY TABLE -->
-            <VBox spacing="12"
+            <VBox spacing="15"
                   VBox.vgrow="ALWAYS"
-                  style="-fx-background-color: white;
-                         -fx-background-radius: 8;
-                         -fx-padding: 20;">
+                  styleClass="history-panel">
+
+                <padding>
+                    <Insets top="20" right="20" bottom="20" left="20"/>
+                </padding>
 
                 <Label text="Repair Records"
-                       style="-fx-font-size: 18px;
-                              -fx-font-weight: bold;
-                              -fx-text-fill: #2c3e50;"/>
+                       styleClass="history-section-title"/>
 
                 <TableView fx:id="repairHistoryTable"
                            VBox.vgrow="ALWAYS"
-                           prefHeight="350">
+                           prefHeight="350"
+                           styleClass="history-table">
 
                     <columns>
 
@@ -201,7 +192,8 @@
                     </columns>
 
                     <placeholder>
-                        <Label text="No repair records available."/>
+                        <Label text="No repair records available."
+                               styleClass="history-placeholder"/>
                     </placeholder>
 
                 </TableView>
@@ -209,21 +201,20 @@
             </VBox>
 
             <!-- SELECTED REPAIR DETAILS -->
-            <VBox spacing="10"
-                  style="-fx-background-color: white;
-                         -fx-background-radius: 8;
-                         -fx-padding: 20;">
+            <VBox spacing="12"
+                  styleClass="history-panel">
+
+                <padding>
+                    <Insets top="20" right="20" bottom="20" left="20"/>
+                </padding>
 
                 <Label text="Selected Repair Details"
-                       style="-fx-font-size: 18px;
-                              -fx-font-weight: bold;
-                              -fx-text-fill: #2c3e50;"/>
+                       styleClass="history-section-title"/>
 
                 <Label fx:id="repairDetailsLabel"
                        text="Select a repair record to view its details."
                        wrapText="true"
-                       style="-fx-font-size: 13px;
-                              -fx-text-fill: #555555;"/>
+                       styleClass="history-details-label"/>
 
             </VBox>
 

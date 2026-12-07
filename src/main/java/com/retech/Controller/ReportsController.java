@@ -403,13 +403,17 @@ public class ReportsController {
         monthlyRepairBarChart.setTitle(null);
     }
 
-    // Refresh all reports
     @FXML
     private void handleRefresh() {
 
         loadReports();
-    }
 
+        showAlert(
+                Alert.AlertType.INFORMATION,
+                "Refresh Complete",
+                "Reports have been refreshed successfully."
+        );
+    }
     // Return to dashboard
     @FXML
     private void handleBackToDashboard() {

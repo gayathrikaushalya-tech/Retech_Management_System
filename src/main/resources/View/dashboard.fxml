@@ -6,434 +6,399 @@
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.layout.ColumnConstraints?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.retech.Controller.DashboardController"
-            prefWidth="1100"
+            prefWidth="1200"
             prefHeight="850"
-            style="-fx-background-color: #F4F6F9;">
+            styleClass="dashboard-page">
 
-    <!-- Top Header -->
+    <!-- LEFT NAVIGATION SIDEBAR -->
+
+    <left>
+        <VBox prefWidth="225"
+              spacing="15"
+              styleClass="sidebar">
+
+            <padding>
+                <Insets top="28" right="15"
+                        bottom="25" left="15"/>
+            </padding>
+
+            <VBox spacing="5">
+                <Label text="ReTech"
+                       styleClass="sidebar-brand"/>
+
+                <Label text="REPAIR MANAGEMENT"
+                       styleClass="sidebar-subtitle"/>
+            </VBox>
+
+            <Label text="MAIN MENU"
+                   styleClass="sidebar-section-title"/>
+
+            <Button text="Dashboard"
+                    maxWidth="Infinity"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Customers"
+                    maxWidth="Infinity"
+                    onAction="#openCustomerManagement"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Repairs"
+                    maxWidth="Infinity"
+                    onAction="#openRepairManagement"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Spare Parts"
+                    maxWidth="Infinity"
+                    onAction="#openSparePartManagement"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Parts Allocation"
+                    maxWidth="Infinity"
+                    onAction="#openRepairPartsAllocation"
+                    styleClass="sidebar-button"/>
+
+            <Label text="FINANCE &amp; REPORTS"
+                   styleClass="sidebar-section-title"/>
+
+            <Button text="Invoices"
+                    maxWidth="Infinity"
+                    onAction="#openInvoiceManagement"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Payments"
+                    maxWidth="Infinity"
+                    onAction="#openPaymentManagement"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Repair History"
+                    maxWidth="Infinity"
+                    onAction="#openRepairHistory"
+                    styleClass="sidebar-button"/>
+
+            <Button text="Reports &amp; Analytics"
+                    maxWidth="Infinity"
+                    onAction="#openReports"
+                    styleClass="sidebar-button"/>
+
+        </VBox>
+    </left>
+
+    <!-- TOP HEADER -->
 
     <top>
         <HBox alignment="CENTER_LEFT"
               spacing="15"
-              style="-fx-background-color: #172B4D;"
-              prefHeight="75">
+              prefHeight="75"
+              styleClass="dashboard-header">
 
             <padding>
-                <Insets top="15" right="25" bottom="15" left="25"/>
+                <Insets top="15" right="28"
+                        bottom="15" left="28"/>
             </padding>
 
-            <Label text="ReTech"
-                   style="-fx-font-size: 27px;
-                          -fx-font-weight: bold;
-                          -fx-text-fill: white;"/>
+            <VBox spacing="3">
+                <Label text="Management Dashboard"
+                       styleClass="header-title"/>
 
-            <Label text="Repair &amp; Service Center Management System"
-                   style="-fx-font-size: 15px;
-                          -fx-text-fill: #DCE6F1;"/>
+                <Label text="Monitor your repair centre operations"
+                       styleClass="header-subtitle"/>
+            </VBox>
 
             <HBox HBox.hgrow="ALWAYS"/>
 
             <Button text="Logout"
                     onAction="#handleLogout"
-                    prefWidth="100"
+                    prefWidth="105"
                     prefHeight="38"
-                    style="-fx-background-color: #DC2626;
-                           -fx-text-fill: white;
-                           -fx-font-size: 13px;
-                           -fx-font-weight: bold;
-                           -fx-background-radius: 6;
-                           -fx-cursor: hand;"/>
+                    styleClass="logout-button"/>
 
         </HBox>
     </top>
 
-    <!-- Main Dashboard Content -->
+    <!-- MAIN DASHBOARD CONTENT -->
 
     <center>
         <ScrollPane fitToWidth="true"
                     hbarPolicy="NEVER"
-                    style="-fx-background-color: transparent;
-                           -fx-background: transparent;">
+                    styleClass="dashboard-scroll">
 
             <content>
-                <VBox spacing="25"
-                      alignment="TOP_CENTER"
+                <VBox spacing="24"
                       fillWidth="true">
 
                     <padding>
-                        <Insets top="30" right="35" bottom="35" left="35"/>
+                        <Insets top="28" right="30"
+                                bottom="30" left="30"/>
                     </padding>
 
-                    <!-- Dashboard Heading -->
+                    <!-- WELCOME -->
 
-                    <VBox spacing="5"
-                          alignment="CENTER_LEFT">
+                    <VBox spacing="6">
+                        <Label text="Overview"
+                               styleClass="page-title"/>
 
-                        <Label text="Dashboard"
-                               style="-fx-font-size: 28px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
-
-                        <Label text="Welcome to ReTech Management System"
-                               style="-fx-font-size: 14px;
-                                      -fx-text-fill: #64748B;"/>
-
+                        <Label text="Welcome to your ReTech workspace. Here is your business summary."
+                               styleClass="dashboard-welcome"/>
                     </VBox>
 
-                    <!-- Dashboard Statistics -->
+                    <!-- STATISTICS -->
 
-                    <GridPane hgap="15" vgap="15">
+                    <VBox spacing="15">
 
-                        <!-- Total Customers -->
-
-                        <VBox GridPane.columnIndex="0"
-                              GridPane.rowIndex="0"
-                              spacing="10"
-                              alignment="CENTER"
-                              prefHeight="120"
-                              style="-fx-background-color: white;
-                                     -fx-background-radius: 10;
-                                     -fx-border-color: #E2E8F0;
-                                     -fx-border-radius: 10;">
-
-                            <padding>
-                                <Insets top="15" right="10" bottom="15" left="10"/>
-                            </padding>
-
-                            <Label text="Total Customers"
-                                   style="-fx-font-size: 14px;
-                                          -fx-text-fill: #64748B;"/>
-
-                            <Label fx:id="totalCustomersLabel"
-                                   text="0"
-                                   style="-fx-font-size: 28px;
-                                          -fx-font-weight: bold;
-                                          -fx-text-fill: #2563EB;"/>
-
-                        </VBox>
-
-                        <!-- Total Repairs -->
-
-                        <VBox GridPane.columnIndex="1"
-                              GridPane.rowIndex="0"
-                              spacing="10"
-                              alignment="CENTER"
-                              prefHeight="120"
-                              style="-fx-background-color: white;
-                                     -fx-background-radius: 10;
-                                     -fx-border-color: #E2E8F0;
-                                     -fx-border-radius: 10;">
-
-                            <padding>
-                                <Insets top="15" right="10" bottom="15" left="10"/>
-                            </padding>
-
-                            <Label text="Total Repairs"
-                                   style="-fx-font-size: 14px;
-                                          -fx-text-fill: #64748B;"/>
-
-                            <Label fx:id="totalRepairsLabel"
-                                   text="0"
-                                   style="-fx-font-size: 28px;
-                                          -fx-font-weight: bold;
-                                          -fx-text-fill: #16A34A;"/>
-
-                        </VBox>
-
-                        <!-- Pending Repairs -->
-
-                        <VBox GridPane.columnIndex="2"
-                              GridPane.rowIndex="0"
-                              spacing="10"
-                              alignment="CENTER"
-                              prefHeight="120"
-                              style="-fx-background-color: white;
-                                     -fx-background-radius: 10;
-                                     -fx-border-color: #E2E8F0;
-                                     -fx-border-radius: 10;">
-
-                            <padding>
-                                <Insets top="15" right="10" bottom="15" left="10"/>
-                            </padding>
-
-                            <Label text="Pending Repairs"
-                                   style="-fx-font-size: 14px;
-                                          -fx-text-fill: #64748B;"/>
-
-                            <Label fx:id="pendingRepairsLabel"
-                                   text="0"
-                                   style="-fx-font-size: 28px;
-                                          -fx-font-weight: bold;
-                                          -fx-text-fill: #D97706;"/>
-
-                        </VBox>
-
-                        <!-- Low Stock Parts -->
-
-                        <VBox GridPane.columnIndex="3"
-                              GridPane.rowIndex="0"
-                              spacing="10"
-                              alignment="CENTER"
-                              prefHeight="120"
-                              style="-fx-background-color: white;
-                                     -fx-background-radius: 10;
-                                     -fx-border-color: #E2E8F0;
-                                     -fx-border-radius: 10;">
-
-                            <padding>
-                                <Insets top="15" right="10" bottom="15" left="10"/>
-                            </padding>
-
-                            <Label text="Low Stock Parts"
-                                   style="-fx-font-size: 14px;
-                                          -fx-text-fill: #64748B;"/>
-
-                            <Label fx:id="lowStockLabel"
-                                   text="0"
-                                   style="-fx-font-size: 28px;
-                                          -fx-font-weight: bold;
-                                          -fx-text-fill: #DC2626;"/>
-
-                        </VBox>
-
-                        <!-- Ready for Collection -->
-
-                        <VBox GridPane.columnIndex="0"
-                              GridPane.rowIndex="1"
-                              spacing="10"
-                              alignment="CENTER"
-                              prefHeight="120"
-                              style="-fx-background-color: white;
-                                     -fx-background-radius: 10;
-                                     -fx-border-color: #E2E8F0;
-                                     -fx-border-radius: 10;">
-
-                            <padding>
-                                <Insets top="15" right="10" bottom="15" left="10"/>
-                            </padding>
-
-                            <Label text="Ready for Collection"
-                                   style="-fx-font-size: 14px;
-                                          -fx-text-fill: #64748B;"/>
-
-                            <Label fx:id="readyRepairsLabel"
-                                   text="0"
-                                   style="-fx-font-size: 28px;
-                                          -fx-font-weight: bold;
-                                          -fx-text-fill: #0891B2;"/>
-
-                        </VBox>
-
-                        <!-- Daily Revenue -->
-
-                        <VBox GridPane.columnIndex="1"
-                              GridPane.rowIndex="1"
-                              spacing="10"
-                              alignment="CENTER"
-                              prefHeight="120"
-                              style="-fx-background-color: white;
-                                     -fx-background-radius: 10;
-                                     -fx-border-color: #E2E8F0;
-                                     -fx-border-radius: 10;">
-
-                            <padding>
-                                <Insets top="15" right="10" bottom="15" left="10"/>
-                            </padding>
-
-                            <Label text="Today's Revenue"
-                                   style="-fx-font-size: 14px;
-                                          -fx-text-fill: #64748B;"/>
-
-                            <Label fx:id="dailyRevenueLabel"
-                                   text="LKR 0.00"
-                                   style="-fx-font-size: 23px;
-                                          -fx-font-weight: bold;
-                                          -fx-text-fill: #16A34A;"/>
-
-                        </VBox>
-
-                        <columnConstraints>
-                            <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                            <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                            <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                            <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                        </columnConstraints>
-
-                    </GridPane>
-
-                    <!-- Recent Repairs -->
-
-                    <VBox spacing="12"
-                          alignment="CENTER_LEFT"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
-
-                        <padding>
-                            <Insets top="18" right="20" bottom="18" left="20"/>
-                        </padding>
-
-                        <Label text="Recent Repairs"
-                               style="-fx-font-size: 21px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
-
-                        <Label text="The five most recently registered repair records"
-                               style="-fx-font-size: 13px;
-                                      -fx-text-fill: #64748B;"/>
-
-                        <ListView fx:id="recentRepairsListView"
-                                  prefHeight="190"
-                                  minHeight="150"
-                                  maxWidth="Infinity"
-                                  style="-fx-background-radius: 6;
-                                         -fx-border-color: #E2E8F0;
-                                         -fx-border-radius: 6;"/>
-
-                    </VBox>
-
-                    <!-- Management Section -->
-
-                    <VBox spacing="15"
-                          alignment="CENTER_LEFT">
-
-                        <Label text="Management Modules"
-                               style="-fx-font-size: 21px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                        <Label text="Business Summary"
+                               styleClass="section-title"/>
 
                         <GridPane hgap="15" vgap="15">
 
-                            <Button text="Customer Management"
-                                    onAction="#openCustomerManagement"
-                                    GridPane.columnIndex="0"
-                                    GridPane.rowIndex="0"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
+                                <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
+                                <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
+                                <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
+                            </columnConstraints>
 
-                            <Button text="Repair Management"
-                                    onAction="#openRepairManagement"
-                                    GridPane.columnIndex="1"
-                                    GridPane.rowIndex="0"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                            <!-- TOTAL CUSTOMERS -->
 
-                            <Button text="Spare Parts Management"
-                                    onAction="#openSparePartManagement"
-                                    GridPane.columnIndex="0"
-                                    GridPane.rowIndex="1"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                            <VBox GridPane.columnIndex="0"
+                                  GridPane.rowIndex="0"
+                                  spacing="12"
+                                  styleClass="dashboard-card">
 
-                            <Button text="Repair Parts Allocation"
-                                    onAction="#openRepairPartsAllocation"
-                                    GridPane.columnIndex="1"
-                                    GridPane.rowIndex="1"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                                <Label text="TOTAL CUSTOMERS"
+                                       styleClass="stat-title"/>
 
-                            <Button text="Invoice Management"
-                                    onAction="#openInvoiceManagement"
-                                    GridPane.columnIndex="0"
-                                    GridPane.rowIndex="2"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                                <Label fx:id="totalCustomersLabel"
+                                       text="0"
+                                       styleClass="stat-value"/>
 
-                            <Button text="Payment Management"
-                                    onAction="#openPaymentManagement"
-                                    GridPane.columnIndex="1"
-                                    GridPane.rowIndex="2"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                                <Label text="Registered customers"
+                                       styleClass="stat-description"/>
 
-                            <Button text="Repair History"
-                                    onAction="#openRepairHistory"
-                                    GridPane.columnIndex="0"
-                                    GridPane.rowIndex="3"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                            </VBox>
 
-                            <Button text="Reports &amp; Analytics"
-                                    onAction="#openReports"
-                                    GridPane.columnIndex="1"
-                                    GridPane.rowIndex="3"
-                                    maxWidth="Infinity"
-                                    prefHeight="65"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-size: 14px;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 8;
-                                           -fx-cursor: hand;"/>
+                            <!-- TOTAL REPAIRS -->
+
+                            <VBox GridPane.columnIndex="1"
+                                  GridPane.rowIndex="0"
+                                  spacing="12"
+                                  styleClass="dashboard-card">
+
+                                <Label text="TOTAL REPAIRS"
+                                       styleClass="stat-title"/>
+
+                                <Label fx:id="totalRepairsLabel"
+                                       text="0"
+                                       styleClass="stat-value"/>
+
+                                <Label text="All repair records"
+                                       styleClass="stat-description"/>
+
+                            </VBox>
+
+                            <!-- PENDING REPAIRS -->
+
+                            <VBox GridPane.columnIndex="2"
+                                  GridPane.rowIndex="0"
+                                  spacing="12"
+                                  styleClass="dashboard-card">
+
+                                <Label text="PENDING REPAIRS"
+                                       styleClass="stat-title"/>
+
+                                <Label fx:id="pendingRepairsLabel"
+                                       text="0"
+                                       styleClass="stat-value-warning"/>
+
+                                <Label text="Repairs in progress"
+                                       styleClass="stat-description"/>
+
+                            </VBox>
+
+                            <!-- LOW STOCK -->
+
+                            <VBox GridPane.columnIndex="3"
+                                  GridPane.rowIndex="0"
+                                  spacing="12"
+                                  styleClass="dashboard-card">
+
+                                <Label text="LOW STOCK PARTS"
+                                       styleClass="stat-title"/>
+
+                                <Label fx:id="lowStockLabel"
+                                       text="0"
+                                       styleClass="stat-value-danger"/>
+
+                                <Label text="Parts requiring attention"
+                                       styleClass="stat-description"/>
+
+                            </VBox>
+
+                            <!-- READY FOR COLLECTION -->
+
+                            <VBox GridPane.columnIndex="0"
+                                  GridPane.rowIndex="1"
+                                  spacing="12"
+                                  styleClass="dashboard-card">
+
+                                <Label text="READY FOR COLLECTION"
+                                       styleClass="stat-title"/>
+
+                                <Label fx:id="readyRepairsLabel"
+                                       text="0"
+                                       styleClass="stat-value"/>
+
+                                <Label text="Completed repairs"
+                                       styleClass="stat-description"/>
+
+                            </VBox>
+
+                            <!-- DAILY REVENUE -->
+
+                            <VBox GridPane.columnIndex="1"
+                                  GridPane.rowIndex="1"
+                                  spacing="12"
+                                  styleClass="dashboard-card">
+
+                                <Label text="TODAY'S REVENUE"
+                                       styleClass="stat-title"/>
+
+                                <Label fx:id="dailyRevenueLabel"
+                                       text="LKR 0.00"
+                                       styleClass="stat-revenue"/>
+
+                                <Label text="Payments received today"
+                                       styleClass="stat-description"/>
+
+                            </VBox>
+
+                        </GridPane>
+
+                    </VBox>
+
+                    <!-- RECENT REPAIRS -->
+
+                    <VBox spacing="13"
+                          styleClass="content-panel">
+
+                        <VBox spacing="5">
+                            <Label text="Recent Repairs"
+                                   styleClass="section-title"/>
+
+                            <Label text="The five most recently registered repair records"
+                                   styleClass="panel-description"/>
+                        </VBox>
+
+                        <ListView fx:id="recentRepairsListView"
+                                  prefHeight="210"
+                                  minHeight="160"
+                                  maxWidth="Infinity"
+                                  styleClass="recent-repairs-list"/>
+
+                    </VBox>
+
+                    <!-- MANAGEMENT MODULES -->
+
+                    <VBox spacing="15">
+
+                        <VBox spacing="5">
+                            <Label text="Quick Access"
+                                   styleClass="section-title"/>
+
+                            <Label text="Choose a module to manage your operations"
+                                   styleClass="panel-description"/>
+                        </VBox>
+
+                        <GridPane hgap="15" vgap="15">
 
                             <columnConstraints>
                                 <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
                                 <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
                             </columnConstraints>
 
+                            <Button text="Customer Management"
+                                    onAction="#openCustomerManagement"
+                                    GridPane.columnIndex="0"
+                                    GridPane.rowIndex="0"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Repair Management"
+                                    onAction="#openRepairManagement"
+                                    GridPane.columnIndex="1"
+                                    GridPane.rowIndex="0"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Spare Parts Management"
+                                    onAction="#openSparePartManagement"
+                                    GridPane.columnIndex="0"
+                                    GridPane.rowIndex="1"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Repair Parts Allocation"
+                                    onAction="#openRepairPartsAllocation"
+                                    GridPane.columnIndex="1"
+                                    GridPane.rowIndex="1"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Invoice Management"
+                                    onAction="#openInvoiceManagement"
+                                    GridPane.columnIndex="0"
+                                    GridPane.rowIndex="2"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Payment Management"
+                                    onAction="#openPaymentManagement"
+                                    GridPane.columnIndex="1"
+                                    GridPane.rowIndex="2"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Repair History"
+                                    onAction="#openRepairHistory"
+                                    GridPane.columnIndex="0"
+                                    GridPane.rowIndex="3"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
+                            <Button text="Reports &amp; Analytics"
+                                    onAction="#openReports"
+                                    GridPane.columnIndex="1"
+                                    GridPane.rowIndex="3"
+                                    maxWidth="Infinity"
+                                    prefHeight="58"
+                                    styleClass="module-button"/>
+
                         </GridPane>
 
                     </VBox>
 
-                    <!-- Footer -->
+                    <!-- FOOTER -->
 
-                    <Label text="ReTech Management System"
-                           style="-fx-font-size: 12px;
-                                  -fx-text-fill: #94A3B8;"/>
+                    <Label text="ReTech Management System | Repair Centre Operations"
+                           styleClass="dashboard-footer"/>
 
                 </VBox>
             </content>
+
         </ScrollPane>
     </center>
 

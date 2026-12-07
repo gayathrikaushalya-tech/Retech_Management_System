@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
@@ -17,13 +18,13 @@
             fx:controller="com.retech.Controller.CustomerController"
             prefWidth="1100"
             prefHeight="750"
-            style="-fx-background-color: #F4F6F9;">
+            styleClass="customer-page">
 
     <top>
         <HBox alignment="CENTER_LEFT"
-              spacing="15"
-              style="-fx-background-color: #172B4D;"
-              prefHeight="65">
+              spacing="18"
+              prefHeight="70"
+              styleClass="customer-header">
 
             <padding>
                 <Insets top="10" right="25" bottom="10" left="25"/>
@@ -31,16 +32,10 @@
 
             <Button text="← Dashboard"
                     onAction="#handleBackToDashboard"
-                    style="-fx-background-color: #FFFFFF;
-                           -fx-text-fill: #172B4D;
-                           -fx-font-weight: bold;
-                           -fx-background-radius: 6;
-                           -fx-cursor: hand;"/>
+                    styleClass="customer-back-button"/>
 
             <Label text="Customer Management"
-                   style="-fx-font-size: 22px;
-                          -fx-font-weight: bold;
-                          -fx-text-fill: white;"/>
+                   styleClass="customer-header-title"/>
 
         </HBox>
     </top>
@@ -48,11 +43,10 @@
     <center>
         <ScrollPane fitToWidth="true"
                     hbarPolicy="AS_NEEDED"
-                    style="-fx-background: transparent;
-                           -fx-background-color: transparent;">
+                    styleClass="customer-scroll">
 
             <content>
-                <VBox spacing="20">
+                <VBox spacing="22">
 
                     <padding>
                         <Insets top="25" right="30"
@@ -61,119 +55,102 @@
 
                     <!-- Customer Form -->
 
-                    <VBox spacing="15"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
+                    <VBox spacing="18"
+                          styleClass="customer-panel">
 
                         <padding>
-                            <Insets top="20" right="20"
-                                    bottom="20" left="20"/>
+                            <Insets top="22" right="22"
+                                    bottom="22" left="22"/>
                         </padding>
 
                         <Label text="Customer Details"
-                               style="-fx-font-size: 19px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                               styleClass="customer-section-title"/>
 
-                        <GridPane hgap="15" vgap="15">
+                        <GridPane hgap="15" vgap="16">
+
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="100"/>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="35"/>
+                                <ColumnConstraints minWidth="80"/>
+                                <ColumnConstraints hgrow="ALWAYS" percentWidth="35"/>
+                            </columnConstraints>
 
                             <Label text="Customer Code"
+                                   styleClass="customer-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="0"/>
 
                             <TextField fx:id="customerCodeField"
                                        promptText="Auto generated"
                                        editable="false"
+                                       styleClass="customer-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="0"/>
 
                             <Label text="Full Name"
+                                   styleClass="customer-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="0"/>
 
                             <TextField fx:id="fullNameField"
                                        promptText="Enter full name"
+                                       styleClass="customer-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="0"/>
 
                             <Label text="Email"
+                                   styleClass="customer-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="1"/>
 
                             <TextField fx:id="emailField"
                                        promptText="Enter email address"
+                                       styleClass="customer-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="1"/>
 
                             <Label text="Phone"
+                                   styleClass="customer-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="1"/>
 
                             <TextField fx:id="phoneField"
                                        promptText="Enter phone number"
+                                       styleClass="customer-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="1"/>
 
                             <Label text="Address"
+                                   styleClass="customer-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="2"/>
 
                             <TextField fx:id="addressField"
                                        promptText="Enter address"
+                                       styleClass="customer-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="2"
                                        GridPane.columnSpan="3"/>
 
-                            <columnConstraints>
-                                <javafx.scene.layout.ColumnConstraints
-                                        minWidth="100"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        hgrow="ALWAYS"
-                                        percentWidth="35"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        minWidth="80"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        hgrow="ALWAYS"
-                                        percentWidth="35"/>
-                            </columnConstraints>
-
                         </GridPane>
-
-                        <HBox spacing="10">
+                        <HBox spacing="12"
+                              alignment="CENTER_LEFT">
 
                             <Button text="Add Customer"
                                     onAction="#handleAddCustomer"
-                                    style="-fx-background-color: #16A34A;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="customer-add-button"/>
 
                             <Button text="Update Customer"
                                     onAction="#handleUpdateCustomer"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="customer-update-button"/>
 
                             <Button text="Delete Customer"
                                     onAction="#handleDeleteCustomer"
-                                    style="-fx-background-color: #DC2626;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="customer-delete-button"/>
 
                             <Button text="Clear"
                                     onAction="#handleClearFields"
-                                    style="-fx-background-color: #64748B;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="customer-clear-button"/>
 
                         </HBox>
 
@@ -181,27 +158,24 @@
 
                     <!-- Customer Table -->
 
-                    <VBox spacing="15"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
+                    <VBox spacing="16"
+                          styleClass="customer-panel">
 
                         <padding>
-                            <Insets top="20" right="20"
-                                    bottom="20" left="20"/>
+                            <Insets top="22" right="22"
+                                    bottom="22" left="22"/>
                         </padding>
 
                         <Label text="Customer Records"
-                               style="-fx-font-size: 19px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                               styleClass="customer-section-title"/>
 
                         <TextField fx:id="searchField"
-                                   promptText="Search by customer code, name, email, phone or address..."/>
+                                   promptText="Search by customer code, name, email, phone or address..."
+                                   styleClass="customer-search-field"/>
 
                         <TableView fx:id="customerTable"
                                    prefHeight="350"
+                                   styleClass="customer-table"
                                    VBox.vgrow="ALWAYS">
 
                             <columns>

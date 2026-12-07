@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
@@ -17,13 +18,13 @@
             fx:controller="com.retech.Controller.SparePartController"
             prefWidth="1150"
             prefHeight="800"
-            style="-fx-background-color: #F4F6F9;">
+            styleClass="spare-page">
 
     <top>
         <HBox alignment="CENTER_LEFT"
               spacing="15"
               prefHeight="65"
-              style="-fx-background-color: #172B4D;">
+              styleClass="spare-header">
 
             <padding>
                 <Insets top="10" right="25" bottom="10" left="25"/>
@@ -31,16 +32,10 @@
 
             <Button text="← Dashboard"
                     onAction="#handleBackToDashboard"
-                    style="-fx-background-color: white;
-                           -fx-text-fill: #172B4D;
-                           -fx-font-weight: bold;
-                           -fx-background-radius: 6;
-                           -fx-cursor: hand;"/>
+                    styleClass="spare-back-button"/>
 
             <Label text="Spare Parts Management"
-                   style="-fx-font-size: 22px;
-                          -fx-font-weight: bold;
-                          -fx-text-fill: white;"/>
+                   styleClass="spare-header-title"/>
 
         </HBox>
     </top>
@@ -48,8 +43,7 @@
     <center>
         <ScrollPane fitToWidth="true"
                     hbarPolicy="AS_NEEDED"
-                    style="-fx-background: transparent;
-                           -fx-background-color: transparent;">
+                    styleClass="spare-scroll">
 
             <content>
                 <VBox spacing="20">
@@ -62,10 +56,7 @@
                     <!-- Spare Part Form -->
 
                     <VBox spacing="15"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
+                          styleClass="spare-panel">
 
                         <padding>
                             <Insets top="20" right="20"
@@ -73,87 +64,95 @@
                         </padding>
 
                         <Label text="Spare Part Details"
-                               style="-fx-font-size: 19px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                               styleClass="spare-section-title"/>
 
                         <GridPane hgap="12" vgap="12">
 
                             <Label text="Part Code"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="0"/>
 
                             <TextField fx:id="partCodeField"
                                        editable="false"
                                        promptText="Auto generated"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="0"/>
 
                             <Label text="Part Name"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="0"/>
 
                             <TextField fx:id="partNameField"
                                        promptText="Enter part name"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="0"/>
 
                             <Label text="Category"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="1"/>
 
                             <TextField fx:id="categoryField"
                                        promptText="Enter category"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="1"/>
 
                             <Label text="Compatible Device"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="1"/>
 
                             <TextField fx:id="compatibleDeviceField"
                                        promptText="Enter compatible device"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="1"/>
 
                             <Label text="Unit Price"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="2"/>
 
                             <TextField fx:id="unitPriceField"
                                        promptText="Enter unit price"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="2"/>
 
                             <Label text="Stock Quantity"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="2"
                                    GridPane.rowIndex="2"/>
 
                             <TextField fx:id="stockQuantityField"
                                        promptText="Enter stock quantity"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="3"
                                        GridPane.rowIndex="2"/>
 
                             <Label text="Reorder Level"
+                                   styleClass="spare-form-label"
                                    GridPane.columnIndex="0"
                                    GridPane.rowIndex="3"/>
 
                             <TextField fx:id="reorderLevelField"
                                        promptText="Enter reorder level"
+                                       styleClass="spare-input"
                                        GridPane.columnIndex="1"
                                        GridPane.rowIndex="3"/>
 
                             <columnConstraints>
-                                <javafx.scene.layout.ColumnConstraints
-                                        minWidth="120"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        hgrow="ALWAYS"
-                                        percentWidth="35"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        minWidth="140"/>
-                                <javafx.scene.layout.ColumnConstraints
-                                        hgrow="ALWAYS"
-                                        percentWidth="35"/>
+                                <ColumnConstraints minWidth="120"/>
+                                <ColumnConstraints hgrow="ALWAYS"
+                                                   percentWidth="35"/>
+                                <ColumnConstraints minWidth="140"/>
+                                <ColumnConstraints hgrow="ALWAYS"
+                                                   percentWidth="35"/>
                             </columnConstraints>
 
                         </GridPane>
@@ -162,47 +161,28 @@
 
                             <Button text="Add Part"
                                     onAction="#handleAddPart"
-                                    style="-fx-background-color: #16A34A;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="spare-add-button"/>
 
                             <Button text="Update Part"
                                     onAction="#handleUpdatePart"
-                                    style="-fx-background-color: #2563EB;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="spare-update-button"/>
 
                             <Button text="Delete Part"
                                     onAction="#handleDeletePart"
-                                    style="-fx-background-color: #DC2626;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="spare-delete-button"/>
 
                             <Button text="Clear"
                                     onAction="#handleClearFields"
-                                    style="-fx-background-color: #64748B;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="spare-clear-button"/>
 
                         </HBox>
 
                     </VBox>
 
-                    <!-- Spare Parts Table -->
+                    <!-- Spare Parts Inventory -->
 
                     <VBox spacing="15"
-                          style="-fx-background-color: white;
-                                 -fx-background-radius: 10;
-                                 -fx-border-color: #E2E8F0;
-                                 -fx-border-radius: 10;">
+                          styleClass="spare-panel">
 
                         <padding>
                             <Insets top="20" right="20"
@@ -210,12 +190,11 @@
                         </padding>
 
                         <Label text="Spare Parts Inventory"
-                               style="-fx-font-size: 19px;
-                                      -fx-font-weight: bold;
-                                      -fx-text-fill: #172B4D;"/>
+                               styleClass="spare-section-title"/>
 
                         <TextField fx:id="searchField"
-                                   promptText="Search by part code, name, category or compatible device..."/>
+                                   promptText="Search by part code, name, category or compatible device..."
+                                   styleClass="spare-search-field"/>
 
                         <!-- Restock Controls -->
 
@@ -223,28 +202,26 @@
                               alignment="CENTER_LEFT">
 
                             <Label text="Restock Quantity:"
-                                   style="-fx-font-weight: bold;"/>
+                                   styleClass="spare-form-label"/>
 
                             <TextField fx:id="restockQuantityField"
                                        promptText="Enter quantity to add"
-                                       prefWidth="180"/>
+                                       prefWidth="180"
+                                       styleClass="spare-input"/>
 
                             <Button text="Restock"
                                     onAction="#handleRestockPart"
-                                    style="-fx-background-color: #0D9488;
-                                           -fx-text-fill: white;
-                                           -fx-font-weight: bold;
-                                           -fx-background-radius: 6;
-                                           -fx-cursor: hand;"/>
+                                    styleClass="spare-restock-button"/>
 
                             <Label text="Select a spare part from the table first."
-                                   style="-fx-text-fill: #64748B;"/>
+                                   styleClass="spare-hint-label"/>
 
                         </HBox>
 
                         <TableView fx:id="sparePartTable"
                                    prefHeight="350"
-                                   VBox.vgrow="ALWAYS">
+                                   VBox.vgrow="ALWAYS"
+                                   styleClass="spare-table">
 
                             <columns>
 

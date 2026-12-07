@@ -13,6 +13,8 @@ public class Main extends Application {
 
     private static Stage primaryStage;
 
+    private static final String CSS_PATH = "/View/app.css";
+
     @Override
     public void start(Stage stage) throws IOException {
 
@@ -99,6 +101,19 @@ public class Main extends Application {
         Parent root = loader.load();
 
         Scene scene = new Scene(root);
+
+        // Load the common application stylesheet
+        URL cssResource = Main.class.getResource(CSS_PATH);
+
+        if (cssResource == null) {
+            throw new IOException(
+                    "CSS stylesheet not found: " + CSS_PATH
+            );
+        }
+
+        scene.getStylesheets().add(
+                cssResource.toExternalForm()
+        );
 
         primaryStage.setScene(scene);
         primaryStage.setTitle(title);
