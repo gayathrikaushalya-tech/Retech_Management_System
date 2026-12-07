@@ -63,6 +63,7 @@ public class CustomerController {
     private final CustomerService customerService =
             new CustomerService();
 
+    // Stores the complete customer list
     private final ObservableList<Customer> customerList =
             FXCollections.observableArrayList();
 
@@ -70,6 +71,9 @@ public class CustomerController {
     public void initialize() {
 
         configureTable();
+
+        customerTable.setItems(customerList);
+
         loadCustomers();
 
         customerTable.getSelectionModel()
@@ -86,6 +90,7 @@ public class CustomerController {
                         searchCustomers());
     }
 
+    // Configure table columns
     private void configureTable() {
 
         idColumn.setCellValueFactory(
@@ -113,6 +118,7 @@ public class CustomerController {
         );
     }
 
+    // Add customer
     @FXML
     private void handleAddCustomer() {
 
@@ -125,7 +131,8 @@ public class CustomerController {
             customer.setPhone(phoneField.getText().trim());
             customer.setAddress(addressField.getText().trim());
 
-            boolean success = customerService.addCustomer(customer);
+            boolean success =
+                    customerService.addCustomer(customer);
 
             if (success) {
 
@@ -157,6 +164,7 @@ public class CustomerController {
         }
     }
 
+    // Update customer
     @FXML
     private void handleUpdateCustomer() {
 
@@ -214,6 +222,7 @@ public class CustomerController {
         }
     }
 
+    // Delete customer
     @FXML
     private void handleDeleteCustomer() {
 
@@ -235,6 +244,7 @@ public class CustomerController {
 
         confirmation.setTitle("Confirm Delete");
         confirmation.setHeaderText("Delete Customer");
+
         confirmation.setContentText(
                 "Are you sure you want to delete " +
                         selectedCustomer.getFullName() + "?"
@@ -274,17 +284,27 @@ public class CustomerController {
                 );
             }
 
+        } catch (IllegalArgumentException e) {
+
+            // Friendly validation or linked-record error
+            showAlert(
+                    Alert.AlertType.WARNING,
+                    "Cannot Delete Customer",
+                    e.getMessage()
+            );
+
         } catch (SQLException e) {
 
             showAlert(
                     Alert.AlertType.ERROR,
-                    "Delete Error",
-                    "Customer may be linked to existing repairs.\n" +
+                    "Database Error",
+                    "Unable to delete customer due to a database error.\n" +
                             e.getMessage()
             );
         }
     }
 
+    // Clear fields
     @FXML
     private void handleClearFields() {
         clearFields();
@@ -301,6 +321,7 @@ public class CustomerController {
         customerTable.getSelectionModel().clearSelection();
     }
 
+    // Load all customers
     private void loadCustomers() {
 
         try {
@@ -309,25 +330,27 @@ public class CustomerController {
                     customerService.getAllCustomers();
 
             customerList.setAll(customers);
-            customerTable.setItems(customerList);
+
+            searchCustomers();
 
         } catch (SQLException e) {
 
             showAlert(
                     Alert.AlertType.ERROR,
                     "Loading Error",
-                    e.getMessage()
+                    "Unable to load customers.\n" + e.getMessage()
             );
         }
     }
 
+    // Search customers
     private void searchCustomers() {
 
         String keyword = searchField.getText();
 
         if (keyword == null || keyword.trim().isEmpty()) {
 
-            loadCustomers();
+            customerTable.setItems(customerList);
             return;
         }
 
@@ -353,12 +376,14 @@ public class CustomerController {
         customerTable.setItems(filteredList);
     }
 
+    // Null-safe text search
     private boolean contains(String value, String searchText) {
 
         return value != null &&
                 value.toLowerCase().contains(searchText);
     }
 
+    // Display selected customer
     private void displayCustomerDetails(Customer customer) {
 
         customerCodeField.setText(
@@ -386,6 +411,7 @@ public class CustomerController {
         return value == null ? "" : value;
     }
 
+    // Return to dashboard
     @FXML
     private void handleBackToDashboard() {
 
@@ -404,6 +430,7 @@ public class CustomerController {
         }
     }
 
+    // Display alerts
     private void showAlert(
             Alert.AlertType type,
             String title,
