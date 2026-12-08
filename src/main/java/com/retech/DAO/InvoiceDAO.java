@@ -1,6 +1,7 @@
 package com.retech.DAO;
 
 import com.retech.Model.Invoice;
+import com.retech.Service.InvoiceCalculationRules;
 import com.retech.Util.DBConnection;
 
 import java.math.BigDecimal;
@@ -16,7 +17,8 @@ public class InvoiceDAO {
     public boolean generateInvoice(int repairId) throws SQLException {
 
         if (repairId <= 0) {
-            throw new IllegalArgumentException("Invalid repair ID.");
+            throw new IllegalArgumentException(
+                    "Invalid repair ID.");
         }
 
         String repairSQL =
@@ -54,10 +56,12 @@ public class InvoiceDAO {
                     try (ResultSet resultSet = statement.executeQuery()) {
 
                         if (!resultSet.next()) {
-                            throw new SQLException("Repair not found.");
+                            throw new SQLException(
+                                    "Repair not found.");
                         }
 
-                        String status = resultSet.getString("status");
+                        String status =
+                                resultSet.getString("status");
 
                         if (!"Ready for Collection".equals(status)) {
                             throw new SQLException(
@@ -72,6 +76,7 @@ public class InvoiceDAO {
 
                 if (serviceCharge == null ||
                         serviceCharge.signum() < 0) {
+
                     throw new SQLException(
                             "Invalid repair service charge.");
                 }
@@ -93,7 +98,7 @@ public class InvoiceDAO {
 
                 BigDecimal partsTotal;
 
-                // Calculate active allocated parts total
+                // Calculate active allocated spare-parts total
                 try (PreparedStatement statement =
                              connection.prepareStatement(partsSQL)) {
 
@@ -112,18 +117,29 @@ public class InvoiceDAO {
 
                 if (partsTotal == null ||
                         partsTotal.signum() < 0) {
+
                     throw new SQLException(
                             "Invalid spare parts total.");
                 }
 
-                BigDecimal grandTotal =
-                        partsTotal.add(serviceCharge);
+                // Calculate grand total using calculation rules
+                BigDecimal grandTotal;
 
-                if (grandTotal.signum() < 0) {
+                try {
+                    grandTotal =
+                            InvoiceCalculationRules.calculateGrandTotal(
+                                    partsTotal,
+                                    serviceCharge
+                            );
+
+                } catch (IllegalArgumentException e) {
+
                     throw new SQLException(
-                            "Invalid invoice total.");
+                            "Unable to calculate invoice total: " +
+                                    e.getMessage(), e);
                 }
 
+                // Generate unique invoice code
                 String invoiceCode =
                         "INV-" + UUID.randomUUID()
                                 .toString()
@@ -131,7 +147,8 @@ public class InvoiceDAO {
                                 .substring(0, 12)
                                 .toUpperCase();
 
-                LocalDateTime invoiceDate = LocalDateTime.now();
+                LocalDateTime invoiceDate =
+                        LocalDateTime.now();
 
                 // Save invoice
                 try (PreparedStatement statement =
@@ -142,8 +159,11 @@ public class InvoiceDAO {
                     statement.setBigDecimal(3, partsTotal);
                     statement.setBigDecimal(4, serviceCharge);
                     statement.setBigDecimal(5, grandTotal);
+
                     statement.setTimestamp(
-                            6, Timestamp.valueOf(invoiceDate));
+                            6,
+                            Timestamp.valueOf(invoiceDate)
+                    );
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException(
@@ -152,6 +172,7 @@ public class InvoiceDAO {
                 }
 
                 connection.commit();
+
                 return true;
 
             } catch (SQLException | RuntimeException e) {
@@ -283,7 +304,8 @@ public class InvoiceDAO {
                 resultSet.getTimestamp("invoice_date");
 
         if (timestamp != null) {
-            invoice.setInvoiceDate(timestamp.toLocalDateTime());
+            invoice.setInvoiceDate(
+                    timestamp.toLocalDateTime());
         }
 
         return invoice;

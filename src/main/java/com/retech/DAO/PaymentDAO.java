@@ -2,6 +2,7 @@ package com.retech.DAO;
 
 import com.retech.Model.Payment;
 import com.retech.Util.DBConnection;
+import com.retech.Service.PaymentCalculationRules;
 
 import java.math.BigDecimal;
 import java.sql.*;
@@ -108,27 +109,19 @@ public class PaymentDAO {
                     }
                 }
 
-                // Validate payment amount
-                if (amountPaid.compareTo(grandTotal) < 0) {
-                    throw new SQLException(
-                            "Insufficient payment amount. " +
-                                    "Required amount: " + grandTotal);
-                }
-
+                // Calculate change and validate payment
                 BigDecimal changeAmount;
 
-                if ("Cash".equals(paymentMethod)) {
+                try {
+                    changeAmount =
+                            PaymentCalculationRules.calculateChange(
+                                    amountPaid,
+                                    grandTotal,
+                                    paymentMethod
+                            );
 
-                    changeAmount = amountPaid.subtract(grandTotal);
-
-                } else {
-
-                    if (amountPaid.compareTo(grandTotal) != 0) {
-                        throw new SQLException(
-                                "Card payment must equal the invoice total.");
-                    }
-
-                    changeAmount = BigDecimal.ZERO;
+                } catch (IllegalArgumentException e) {
+                    throw new SQLException(e.getMessage(), e);
                 }
 
                 LocalDateTime paymentDate = LocalDateTime.now();
@@ -266,23 +259,11 @@ public class PaymentDAO {
                 BigDecimal changeAmount =
                         resultSet.getBigDecimal("change_amount");
 
-                if (grandTotal == null ||
-                        amountPaid == null ||
-                        changeAmount == null) {
-                    return false;
-                }
-
-                if (grandTotal.signum() < 0 ||
-                        amountPaid.signum() <= 0 ||
-                        changeAmount.signum() < 0 ||
-                        changeAmount.compareTo(amountPaid) > 0) {
-                    return false;
-                }
-
-                BigDecimal actualPaid =
-                        amountPaid.subtract(changeAmount);
-
-                return actualPaid.compareTo(grandTotal) >= 0;
+                return PaymentCalculationRules.isFullyPaid(
+                        grandTotal,
+                        amountPaid,
+                        changeAmount
+                );
             }
         }
     }
