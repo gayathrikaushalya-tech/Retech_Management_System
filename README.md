@@ -1,267 +1,278 @@
 ReTech – Electronic Device Repair & Service Center Management System
 
-"Java" (https://img.shields.io/badge/Java-21-orange)
-"JavaFX" (https://img.shields.io/badge/JavaFX-21-blue)
-"MySQL" (https://img.shields.io/badge/Database-MySQL-blue)
-"Maven" (https://img.shields.io/badge/Build-Maven-red)
+Project Overview
 
-1. Project Overview
+ReTech is a JavaFX desktop application developed to manage the daily operations of an electronic device repair and service centre.
 
-ReTech is a desktop-based Electronic Device Repair & Service Center Management System developed using Java, JavaFX and MySQL.
+The system provides functionality for managing customers, electronic device repairs, spare parts, repair allocations, invoices, payments and reports.
 
-The system is designed to simplify the daily operations of an electronic device repair centre by providing a centralized platform for managing customers, repair jobs, spare parts inventory, invoices, payments and repair history.
+Built using Java 21, JavaFX 21, MySQL 8, JDBC and Maven, the application follows an MVC-style layered architecture.
 
-The application provides a user-friendly graphical interface and stores information in a relational MySQL database.
+Technologies Used
 
-2. Main Features
-
-User Authentication
-
-- Secure user login.
-- Password hashing using BCrypt.
-
-Dashboard
-
-- Centralized navigation to application modules.
-- Overview of customer and repair statistics.
-- Low-stock information.
-
-Customer Management
-
-- Add new customers.
-- View customer records.
-- Search customer information.
-- Update customer details.
-- Delete customer records.
-
-Repair Management
-
-- Register electronic device repairs.
-- Record customer and device information.
-- Record reported faults and diagnosis.
-- Assign technicians.
-- Manage repair statuses.
-- Set estimated completion dates.
-
-Spare Parts Management
-
-- Register spare parts.
-- Manage part prices and stock quantities.
-- Track reorder levels.
-- Identify low-stock items.
-
-Repair Parts Allocation
-
-- Allocate spare parts to repair jobs.
-- Calculate allocation costs.
-- Automatically update inventory quantities.
-
-Invoice Management
-
-- Generate invoices for repair jobs.
-- Calculate parts totals and service charges.
-- Calculate the grand total.
-
-Payment Management
-
-- Record cash and card payments.
-- Calculate change for cash payments.
-- Prevent duplicate payment records for an invoice.
-
-Repair History
-
-- View previous repair records.
-- Search repairs.
-- Display detailed repair information.
-
-Reports and Analytics
-
-- View customer and repair statistics.
-- Monitor pending repairs.
-- Identify low-stock spare parts.
-- View repair status and monthly repair charts.
-
-3. Technologies Used
-
-Technology| Description
-Java 21| Programming language
-JavaFX| Desktop GUI framework
-FXML| User interface layouts
-CSS| User interface styling
-MySQL 8.0| Relational database
-JDBC| Database connectivity
-Maven| Dependency and project management
-IntelliJ IDEA| Development environment
-BCrypt| Password hashing
-
-4. Project Architecture
-
-The application follows an MVC-style layered architecture.
-
-Main packages:
-
-- "Controller" – Handles user interface interactions.
-- "Model" – Contains application data models.
-- "DAO" – Handles database operations.
-- "Service" – Contains business logic and validation.
-- "DTO" – Reserved for optional data transfer objects.
-- "Util" – Contains utility classes, including database connectivity.
-
-5. Database Setup
-
-The application uses a MySQL database named:
-
-"retech_db"
-
-Database Tables
-
-1. users
-2. customers
-3. repairs
-4. spare_parts
-5. repair_part_allocations
-6. invoices
-7. payments
-
-Setup Instructions
-
-1. Install MySQL Server 8.0 or a compatible version.
-2. Open MySQL Workbench.
-3. Create a new SQL query.
-4. Copy the SQL database creation script provided with the project.
-5. Execute the script.
-6. Verify that all seven tables have been created under "retech_db".
-
-6. Installation and Execution
+- Java 21
+- JavaFX 21
+- MySQL 8
+- JDBC
+- Maven
+- JUnit 5
+- IntelliJ IDEA
 
 Requirements
 
 - JDK 21
-- IntelliJ IDEA
-- MySQL Server 8.0
-- Maven support in IntelliJ IDEA
+- Maven 3.9+ (or IntelliJ IDEA bundled Maven)
+- MySQL Server 8.0+
+- IntelliJ IDEA or another Java IDE
 
-Step 1: Clone the Repository
+1. Database Setup
 
-git clone YOUR_GITHUB_REPOSITORY_URL
+Create the database and its seven tables using the supplied SQL script.
 
-Step 2: Open the Project
+Option A – MySQL Command Line
 
-1. Open IntelliJ IDEA.
-2. Select Open.
-3. Select the downloaded ReTech project folder.
-4. Allow Maven to import the project dependencies.
+From the project root, execute:
 
-Step 3: Configure Database Connection
+mysql -u root -p < database/schema.sql
 
-Open:
+Option B – MySQL Workbench
 
-"src/main/java/com/retech/Util/DBConnection.java"
+1. Open MySQL Workbench.
+2. Connect to the MySQL server.
+3. Open "database/schema.sql".
+4. Execute the SQL script.
+5. Confirm that the "retech_db" database and its seven tables have been created.
 
-The database connection uses environment variables:
+2. Database Configuration
 
+Database credentials are not stored in the Java source code.
+
+The application supports two configuration methods.
+
+Option A – Properties File
+
+1. Copy "db.properties.example".
+2. Rename the copied file to "db.properties".
+3. Place "db.properties" in the project root, alongside "pom.xml".
+4. Enter your own MySQL credentials.
+
+Example configuration:
+
+db.url=jdbc:mysql://localhost:3306/retech_db
+db.user=mysql_username
+db.password=mysql_password
+
+The actual "db.properties" file is excluded from Git using ".gitignore".
+
+Option B – Environment Variables
+
+Alternatively, configure the following environment variables:
+
+- "DB_URL" – MySQL database connection URL (optional; defaults to the local "retech_db" database).
 - "DB_USER" – MySQL username.
 - "DB_PASSWORD" – MySQL password.
 
-Configure these variables in the IntelliJ Run Configuration.
+Environment variables take priority over values in the properties file.
 
-Do not upload database passwords or other credentials to GitHub.
+3. Test the Database Connection
 
-Step 4: Run the Application
+Run:
 
-Open:
+"com.retech.Util.DBConnectionTest"
 
-"src/main/java/com/retech/Launcher.java"
+A successful connection displays:
 
-Right-click the file and select:
+Database Connected Successfully!
 
-Run 'Launcher.main()'
+4. Create the Administrator Account
 
-The application should open with the login screen.
+Run:
 
-Alternatively, use the JavaFX Maven plugin through IntelliJ's Maven tool window.
+"com.retech.Util.AdminSetup"
 
-7. Default Administrator Account
+This utility creates the initial administrator account using the application's user registration service.
 
-Use the administrator account created during database setup.
+Demo credentials configured by the setup utility:
 
-Username: "admin"
-Password: "Admin@123"
+Username| Password
+admin| Admin@123
 
-Change the default password after the first login.
+The password should be stored as a BCrypt hash by the authentication service.
 
-Do not use this sample password for a production deployment.
+Run the setup utility only once unless the existing administrator account has been removed.
 
-8. Application Workflow
+Change the demonstration password before using the application in a real environment.
+
+5. Run the Application
+
+Using IntelliJ IDEA
+
+1. Open the ReTech project.
+2. Allow Maven to resolve dependencies.
+3. Configure the database connection.
+4. Run "com.retech.Launcher.main()".
+
+Using Maven
+
+Execute:
+
+mvn clean javafx:run
+
+This command requires the JavaFX Maven plugin to be configured in "pom.xml".
+
+Main Features
+
+- User login and authentication.
+- Dashboard with operational summaries.
+- Customer registration and management.
+- Electronic device repair registration.
+- Repair status management.
+- Spare parts management.
+- Spare part allocation.
+- Automatic stock deduction.
+- Stock restoration when eligible allocations are removed or repairs are cancelled.
+- Invoice generation.
+- Cash and card payment processing.
+- Payment validation and cash change calculation.
+- Prevention of repair collection before full payment.
+- Repair history.
+- Reports and stock monitoring.
+- Invoice PDF export.
+
+Main Repair Workflow
 
 1. Log in to the application.
-2. Register customer details.
-3. Register a repair request.
-4. Add spare parts to inventory.
-5. Allocate required spare parts to repairs.
-6. Update repair progress and status.
-7. Generate an invoice when the repair is ready for collection.
-8. Record customer payment.
-9. View repair history and reports.
 
-9. Business Calculations
+2. Register a customer.
 
-Parts Total
+3. Register a repair with the initial status "Received".
 
-Sum of the line totals of allocated spare parts.
+4. Allocate spare parts when required.
 
-Line Total
+5. Update the repair status through the following sequence:
 
-Quantity × Recorded Unit Price
+    - Received
+    - Diagnosing
+    - In Progress
+    - Ready for Collection
+    - Collected
 
-Grand Total
+6. Generate an invoice when the repair is Ready for Collection.
 
-Parts Total + Service Charge
+7. Record the full payment.
 
-Cash Change
+8. Complete the collection process.
 
-Amount Paid − Invoice Total
+9. Review repair history and reports.
 
-10. Testing
+Cancelled repairs are handled separately. Collected and Cancelled are terminal statuses and cannot be advanced to another status.
 
-The main functional modules were tested, including:
+Business Rules and Calculations
 
-- Application startup.
-- User authentication.
-- Customer management.
-- Repair registration.
-- Spare parts management.
-- Repair parts allocation.
-- Invoice generation.
-- Payment processing.
-- Repair history.
-- Reports and analytics.
-- Database persistence.
-- Dashboard navigation.
+- Line Total = Quantity × Recorded Unit Price
+- Parts Total = Sum of allocated part line totals
+- Grand Total = Parts Total + Service Charge
+- Cash Change = Amount Paid − Grand Total
+- Card Payment = Exact Invoice Total
+- Actual Payment = Amount Paid − Change Amount
+- Low Stock = Stock Quantity ≤ Reorder Level
 
-Additional input validation and duplicate transaction tests are documented separately in the project test case document.
+Additional validation rules:
 
-11. Future Enhancements
+- Repairs must follow the required status sequence.
+- Invoices can only be generated for repairs marked Ready for Collection.
+- A duplicate invoice or payment is not permitted.
+- Cash payments must cover the invoice total.
+- Card payments must equal the invoice total.
+- A repair can only be collected after full payment.
+- Eligible spare-part stock is restored when a repair is cancelled.
 
-- PDF invoice generation and printing.
-- Advanced financial reports.
-- Date-range reporting.
-- User roles and permissions.
-- Automated customer notifications.
-- Database backup and recovery.
+Project Structure
 
-12. Developer Information
+ReTech/
+│
+├── database/
+│   └── schema.sql
+│
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/retech/
+│   │   │       ├── Controller/
+│   │   │       ├── Service/
+│   │   │       ├── DAO/
+│   │   │       ├── Model/
+│   │   │       └── Util/
+│   │   │
+│   │   └── resources/
+│   │       └── View/
+│   │
+│   └── test/
+│       └── java/
+│           └── com/retech/
+│               └── Service/
+│                   ├── RepairStatusRulesTest.java
+│                   ├── InvoiceCalculationRulesTest.java
+│                   └── PaymentCalculationRulesTest.java
+│
+├── db.properties.example
+├── .gitignore
+├── pom.xml
+└── README.md
 
-Project Name: ReTech – Electronic Device Repair & Service Center Management System
+Database Tables
 
-Student Name: U.K.D.G.Kaushalya
+The application uses seven main database tables:
 
-Student ID:pr26121230
+1. "users"
+2. "customers"
+3. "spare_parts"
+4. "repairs"
+5. "repair_part_allocations"
+6. "invoices"
+7. "payments"
 
-Course: iCD121
+Testing
 
-Academic Year: 2026
+JUnit 5 is used for unit testing business rules and calculations.
 
----
+The test suite covers:
 
-Developed as an academic software development project.
+- Valid and invalid repair status transitions.
+- Invoice grand total calculations.
+- Invalid and negative invoice amounts.
+- Cash payment and change calculations.
+- Exact card payment validation.
+- Insufficient payment rejection.
+- Fully paid invoice validation.
+
+Run Unit Tests
+
+Using Maven:
+
+mvn test
+
+Alternatively, run the individual test classes from IntelliJ IDEA using the green Run icon.
+
+Test Results
+
+Record the final test results after running the complete test suite.
+
+- Repair status tests: 12 passed.
+- Invoice calculation tests: 6 passed.
+- Payment calculation tests: 14 passed.
+
+These are the individual test results previously obtained. Run the complete test suite again before submitting the project.
+
+Security and Data
+
+- Database credentials are kept outside the Java source code.
+- Prepared statements are used for database operations.
+- Passwords are handled through the authentication service using BCrypt hashing.
+- Foreign keys maintain relationships between database records.
+- Transaction handling helps maintain data consistency.
+- All sample data used for testing is fictional.
+
+Author
+
+Developed as a Java application development coursework project.
